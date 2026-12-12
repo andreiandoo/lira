@@ -360,3 +360,27 @@ export function pricesFrom(comps: Show[], caveats: string[]): PriceAdvice {
   } else caveats.push('Prea puține prețuri comparabile pentru o recomandare de preț.');
   return { rows, recommendation };
 }
+
+export interface Confidence {
+  level: 'ridicată' | 'medie' | 'scăzută';
+  reasons: string[];
+}
+
+/** How much the proposal rests on: measured shows overall and in each chosen city. */
+export function confidenceOf(comps: Comparables, chosen: CityRow[], venues: Record<string, VenueRow[]>, kindPlural: string): Confidence {
+  const weak = chosen.filter((r) => r.measured < 5).map((r) => r.city);
+  const noCap = chosen.filter((r) => (venues[r.key] ?? []).every((v) => v.capacity === null)).map((r) => r.city);
+  const reasons = [`${comps.measured} ${kindPlural} comparabile au vânzări măsurate`];
+  if (weak.length) reasons.push(`puține măsurători în ${weak.join(', ')}`);
+  if (noCap.length) reasons.push('unele săli fără capacitate cunoscută');
+  const level = comps.measured >= 100 && !weak.length ? 'ridicată' : comps.measured >= 30 ? 'medie' : 'scăzută';
+  return { level, reasons };
+}
+
+export function finalCaveats(m: Market, input: PlanInput, comps: Comparables, chosen: CityRow[], venues: Record<string, VenueRow[]>, typical: number | null, caveats: string[]): void {
+  if (comps.measured < 10) caveats.push(`Vânzări măsurate doar la ${comps.measured} spectacole comparabile: semnalul de cerere e slab.`);
+  if (chosen.some((r) => (venues[r.key] ?? []).length && (venues[r.key] ?? []).every((v) => v.capacity === null)))
+    caveats.push('Unele săli nu au capacitate cunoscută: potrivirea pe mărime lipsește acolo.');
+  if (input.month >= m.today.slice(0, 7)) caveats.push('Suprapunerile sunt cele cunoscute azi: o parte din spectacolele lunii nu sunt încă anunțate.');
+  if (typical === null) caveats.push('Mărimea obișnuită a publicului nu e cunoscută: sălile nu sunt filtrate pe mărime.');
+}
