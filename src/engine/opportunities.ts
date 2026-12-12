@@ -87,7 +87,7 @@ export function findOpportunities(m: Market, f: { genre?: string | null; city?: 
 
   const today = m.today;
   const from = addDays(today, -183);
-  const music = m.shows.filter((s) => s.music && !s.multiDay && !TEST.test(s.title));
+  const music = m.shows.filter((s) => s.music && s.kind === 'concert' && !s.multiDay && !TEST.test(s.title));
   const inScope = (s: Show) => (!genre || s.bucket === genre) && (!city || s.cityKey === city);
   const until = addDays(today, 120);
   const upcoming = music.filter((s) => s.day >= today && s.day <= until);

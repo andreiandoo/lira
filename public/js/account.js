@@ -28,7 +28,7 @@
   function allowed(need) { return !need || (need === 'user' && A.user) || (need === 'admin' && A.user?.role === 'admin'); }
   function drawTabs() {
     for (const slot of $$('.tabslot')) {
-      const mine = TABS.filter((t) => t.slot === slot.dataset.slot && allowed(t.need));
+      const mine = TABS.filter((t) => t.slot === slot.dataset.slot && allowed(t.need)).sort((a, b) => (a.order ?? 9) - (b.order ?? 9));
       const grp = slot.dataset.grp;
       slot.innerHTML = (mine.length && grp ? `<span class="grp">${esc(grp)}</span>` : '') + mine.map((t) => `<button type="button" data-view="${t.view}">${t.icon}${esc(t.label)}${t.badge ? '<i class="tbadge" data-badge="' + t.view + '" hidden></i>' : ''}</button>`).join('');
     }
@@ -57,6 +57,7 @@
     menu.className = 'acctmenu';
     menu.setAttribute('role', 'menu');
     menu.innerHTML = `<div class="amh"><b>${esc(u.name || u.email)}</b><small>${esc(u.email)}${admin ? ' · administrator' : ''}</small></div>`
+      + '<button type="button" role="menuitem" data-act="v:roster">Artiștii mei</button>'
       + '<button type="button" role="menuitem" data-act="history">Istoric</button>'
       + '<button type="button" role="menuitem" data-act="password">Schimbă parola</button>'
       + (admin ? '<span class="amg">Administrare</span>' + MENU_ADMIN.map((m) => `<button type="button" role="menuitem" data-act="v:${m.view}">${esc(m.label)}</button>`).join('') : '')
@@ -292,13 +293,13 @@
     try { await load(); } catch (x) { $('#ulist', el).innerHTML = `<p class="aerr">${esc(x.message)}</p>`; }
   });
 
-  addTab({ slot: 'acct', view: 'history', label: 'Istoric', icon: ICON.hist, need: 'user' });
-  addTab({ slot: 'admin', view: 'users', label: 'Utilizatori', icon: ICON.users, need: 'admin' });
+  addTab({ slot: 'folio', view: 'history', label: 'Istoric', icon: ICON.hist, need: 'user', order: 2 });
 
   async function boot() {
     try { A.user = await api('/api/me'); } catch { A.user = null; }
     drawButton();
     drawTabs();
+    for (const f of listeners) { try { f(A.user); } catch (e) { console.error(e); } }
   }
 
   Object.assign(A, { boot, openLogin, addTab, setBadge, screen, addAdminItem, onChange: (f) => listeners.push(f), call, when, allowed, ICON });

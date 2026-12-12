@@ -2,8 +2,8 @@
 .tabslot { display: contents; }
 .tbadge { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--pink); color: #fff; font: 700 11px/20px var(--mono); font-style: normal; text-align: center; }
 
-.acctbtn { display: inline-flex; align-items: center; gap: 9px; height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .05); color: #f4f6fa; font: 600 14px var(--body); transition: background .2s, border-color .2s; }
-.acctbtn:hover { background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .35); }
+.acctbtn { display: inline-flex; align-items: center; gap: 9px; height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .18); background: var(--night); color: #f4f6fa; font: 600 14px var(--body); transition: background .2s, border-color .2s; }
+.acctbtn:hover { background: #1a2130; border-color: rgba(255, 255, 255, .35); }
 .acctbtn.in { padding: 0 14px 0 4px; }
 .acctbtn .av { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--neon); color: #03140c; font: 700 12px var(--mono); }
 .acctbtn .nm { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
