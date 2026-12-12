@@ -38,6 +38,8 @@ export interface Show {
   bucket: string | null;
   sold: number;
   perDay: number | null;
+  /** days of sales measured */
+  salesDays: number;
   fill: number | null;
   fillMethod: string | null;
   soldOut: boolean;
@@ -179,6 +181,7 @@ export function buildMarket(records: RawRecord[], source = 'fișier', loadedAt =
       bucket: m?.bucket ?? null,
       sold: m?.sold ?? 0,
       perDay: m?.per_day ?? null,
+      salesDays: m?.days ?? 0,
       fill: m?.fill ?? null,
       fillMethod: m?.fill_method ?? null,
       soldOut: m?.sold_out ?? false,

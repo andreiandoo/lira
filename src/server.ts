@@ -4,7 +4,7 @@ import { config } from './config.js';
 import { clientIp, html, HttpError, json, readJson, serveStatic, type Req, type Res } from './http.js';
 import { planShow, type PlanInput } from './engine/plan.js';
 import { findPerformers } from './engine/performers.js';
-import { ask, getMarket, initMarket, overview } from './app.js';
+import { afterMarketLoad, ask, getMarket, initMarket, overview } from './app.js';
 import { allow } from './limits.js';
 import { planTour } from './engine/tour.js';
 import { cleanTourInput } from './tourInput.js';
@@ -17,7 +17,7 @@ import { cityGeo } from './engine/geo.js';
 import { norm } from './engine/text.js';
 import { homeData, renderHome } from './home.js';
 import { accountApi, recordAsk } from './accountApi.js';
-import { marketAccountApi } from './marketApi.js';
+import { marketAccountApi, scanAllAlerts } from './marketApi.js';
 
 const PUBLIC = resolve('public');
 const started = new Date().toISOString();
@@ -53,8 +53,8 @@ async function api(req: Req, res: Res, path: string, url: URL): Promise<void> {
   // A cross-site form cannot send JSON without a preflight: every POST must declare JSON.
   if (M === 'POST' && !String(req.headers['content-type'] ?? '').includes('application/json')) throw new HttpError(415, 'Trimite JSON.');
   if (await accountApi(req, res, path)) return;
-  getMarketOr503();
-  if (await marketAccountApi(req, res, path, url)) return;
+  const market = getMarketOr503();
+  if (await marketAccountApi(req, res, path, url, market)) return;
   if (M === 'GET' && path === '/api/overview') return json(res, 200, overview());
   if (M === 'GET' && path === '/api/performers') return json(res, 200, findPerformers(getMarket(), String(url.searchParams.get('q') ?? '').slice(0, 80)));
   if (M === 'POST' && path === '/api/ask') {
@@ -120,4 +120,5 @@ server.listen(config.port, config.host, () => {
   console.log(`LiRa on http://${config.host}:${config.port}`);
 });
 
+afterMarketLoad(scanAllAlerts);
 initMarket().catch((e) => console.error('[date] încărcarea a eșuat:', (e as Error).message));

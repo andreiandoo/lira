@@ -10,6 +10,9 @@ import { completeWith, parseRequest } from './nl/parse.js';
 
 let market: Market | null = null;
 let ready: Promise<void> | null = null;
+const onLoad: ((m: Market) => void)[] = [];
+/** Runs after every data refresh (alerts are scanned there). */
+export const afterMarketLoad = (f: (m: Market) => void) => onLoad.push(f);
 
 /** Loads the market once and keeps it fresh in the background. */
 export function initMarket(): Promise<void> {
@@ -17,6 +20,9 @@ export function initMarket(): Promise<void> {
     const t0 = Date.now();
     market = buildMarket(s.records, s.source, s.loadedAt);
     console.log(`[date] ${market.shows.length} spectacole încărcate (${s.source}) în ${Date.now() - t0} ms`);
+    for (const f of onLoad) {
+      try { f(market); } catch (e) { console.error(e); }
+    }
   });
   return ready;
 }
