@@ -127,7 +127,7 @@
           <label class="tprice">Bilet <input type="number" id="tprice" min="0" max="10000" step="5" value="${T.settings.ticketPrice ?? ''}" placeholder="${nf(r.price.value)}"> lei <small>${T.settings.ticketPrice ? 'ales de tine' : esc(r.price.source)}</small></label>
         </div>
         <div class="tactions">
-          <button type="button" class="btn" id="treorder" data-tip="Reordonează orașele ca să conduceți cât mai puțin">${ICON.order}<span>Ordine mai bună</span></button>
+          <button type="button" class="btn" id="treorder" data-m="Ordine" data-tip="Reordonează orașele ca să conduceți cât mai puțin">${ICON.order}<span>Ordine mai bună</span></button>
           <button type="button" class="btn" id="tpdf" data-tip="Tot turneul, pe hârtie sau PDF">${ICON.pdf}<span>PDF</span></button>
           <button type="button" class="btn" id="tshare" data-tip="Un link pe care îl poți trimite echipei">${ICON.link}<span>Trimite</span></button>
           <button type="button" class="btn save${isSaved() ? ' done' : ''}" id="tsave">${ICON.check}<span>${isSaved() ? 'Salvat' : T.savedId ? 'Salvează modificările' : 'Salvează'}</span></button>
@@ -158,6 +158,11 @@
         </div>
         <aside class="tside"><div class="mapcard"><div id="tourmap" role="img" aria-label="Traseul turneului pe hartă"></div>
           <div class="tmaplegend"><span><i class="dot" style="background:var(--blue)"></i>show</span><span><i class="dot" style="background:var(--ink)"></i>acasă (${esc(r.home.city)})</span><span>${r.routing === 'osrm' ? 'traseu pe drumuri' : 'linie dreaptă, km estimați ×1,35'}</span></div></div></aside>
+      </div>
+      <div class="tmob" aria-label="Rezumatul turneului">
+        <div class="tmobn"><small>${t.shows} ${t.shows === 1 ? 'show' : 'show-uri'} · ${nf(t.km)} km</small><b class="${neg ? 'neg' : ''}">${t.profit > 0 ? '+' : ''}${lei(t.profit)}</b></div>
+        <button type="button" class="tmobs" data-share aria-label="Trimite linkul turneului">${ICON.link}</button>
+        <button type="button" class="tmobv${isSaved() ? ' done' : ''}" data-save>${ICON.check}<span>${isSaved() ? 'Salvat' : 'Salvează'}</span></button>
       </div>`;
     wire(r);
     drawMap(r);
@@ -415,6 +420,8 @@
     $('#tpdf').onclick = () => { for (const p of $$('.tpanel')) p.hidden = false; print(); setTab(tab); };
     $('#tnew').onclick = () => { T = blank(); save(); window.LR.setRoute('tour', false); render(); };
     $('#tsave').onclick = () => saveTour();
+    $('.tmobv', view).onclick = () => saveTour();
+    $('.tmobs', view).onclick = () => shareTour();
     $('#tshare').onclick = () => shareTour();
     $('.ttabs').onclick = (e) => { const b = e.target.closest('[data-tt]'); if (b) setTab(b.dataset.tt); };
 
@@ -527,11 +534,14 @@
 
   /* ---------- saved tours ---------- */
   function saveBtn() {
-    const b = $('#tsave');
-    if (!b) return;
     const ok = isSaved();
-    b.classList.toggle('done', ok);
-    b.querySelector('span').textContent = ok ? 'Salvat' : T.savedId ? 'Salvează modificările' : 'Salvează';
+    const b = $('#tsave');
+    if (b) {
+      b.classList.toggle('done', ok);
+      b.querySelector('span').textContent = ok ? 'Salvat' : T.savedId ? 'Salvează modificările' : 'Salvează';
+    }
+    const m = $('.tmobv', view);
+    if (m) { m.classList.toggle('done', ok); m.querySelector('span').textContent = ok ? 'Salvat' : 'Salvează'; }
   }
   function summary() {
     const r = T.result;

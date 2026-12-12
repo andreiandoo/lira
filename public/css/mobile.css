@@ -1,0 +1,120 @@
+/* Phones and small tablets. Loaded last: it refines the layout of every screen below 900px. */
+.tabs .moretab, .tmob { display: none; }
+
+@keyframes sheetIn { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes sheetOut { to { transform: translateY(100%); } }
+
+@media (max-width: 900px) {
+  /* iOS zooms into inputs under 16px */
+  input:not(.tour-name), select, textarea { font-size: 16px !important; }
+  html { -webkit-tap-highlight-color: transparent; }
+
+  /* ---------- top bar ---------- */
+  /* no backdrop-filter here: it would make the fixed bottom bar inside .side position against the header */
+  .side { position: sticky; top: 0; padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px; background: #05080d; }
+  .side::before { display: none; }
+  .brand svg { width: 32px; height: 32px; }
+
+  /* ---------- bottom bar: four screens + "Mai mult" ---------- */
+  .side .tabs { justify-content: stretch; overflow: hidden; gap: 2px; height: calc(66px + env(safe-area-inset-bottom, 0px)); padding: 6px 8px env(safe-area-inset-bottom, 0px); }
+  .side .tabs button:not(.mob):not(.moretab) { display: none; }
+  .side .tabs button.mob, .moretab { position: relative; display: flex; flex: 1 1 0; min-width: 0; height: 54px; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0 2px; border: 0; border-radius: 14px; background: none; color: #8b93a3; font: 600 10.5px/1.1 var(--body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .side .tabs .moretab { display: flex; order: 9; }
+  .side .tabs button.mob { order: var(--o); }
+  .side .tabs button.mob[data-short] { font-size: 0; gap: 0; }
+  .side .tabs button.mob[data-short]::after { content: attr(data-short); font: 600 10.5px/1.1 var(--body); margin-top: 3px; }
+  .side .tabs .tbadge { font: 700 10px/16px var(--mono); }
+  .side .tabs button.mob svg, .moretab svg { box-sizing: content-box; width: 21px; height: 21px; padding: 3px 13px; border-radius: 999px; opacity: 1; transition: background .25s, color .25s; }
+  .side .tabs button[aria-current="page"], .moretab[aria-current="page"] { color: #f4f6fa; background: none; }
+  .side .tabs button[aria-current="page"] svg, .moretab[aria-current="page"] svg { background: rgba(61, 220, 151, .16); color: var(--neon); }
+  .side .tabs button:active svg, .moretab:active svg { transform: scale(.92); }
+  .moretab.dot::after { content: ""; position: absolute; top: 6px; left: calc(50% + 10px); width: 8px; height: 8px; border-radius: 50%; background: #ff4f7b; box-shadow: 0 0 0 2px #05080d; }
+  .side .tabs .tbadge { position: absolute; top: 2px; left: calc(50% + 6px); right: auto; margin: 0; }
+
+  /* ---------- "Mai mult" sheet ---------- */
+  .msheet { margin: auto 0 0; width: 100%; max-width: 100%; max-height: 88dvh; overflow-y: auto; border: 0; border-radius: 26px 26px 0 0; background: #0d121b; color: #c7ccd6; padding: 6px 16px calc(22px + env(safe-area-inset-bottom, 0px)); animation: sheetIn .3s cubic-bezier(.2, .8, .2, 1); box-shadow: 0 -30px 80px -20px rgba(0, 0, 0, .7); }
+  .msheet::backdrop { background: rgba(5, 8, 13, .55); backdrop-filter: blur(4px); }
+  .msheet.closing { animation: sheetOut .18s ease-in forwards; }
+  .msgrab { width: 42px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .2); margin: 6px auto 12px; }
+  .mshead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .mshead b { font: 800 22px var(--display); letter-spacing: -.02em; color: #f4f6fa; }
+  .msx { width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .04); color: #f4f6fa; font-size: 20px; }
+  .msgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .msgrid button { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 14px; min-height: 96px; padding: 14px 12px; border-radius: 18px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .08); color: #e7ebf2; font: 600 13px/1.2 var(--body); text-align: left; transition: transform .15s, background .2s; }
+  .msgrid button:active { transform: scale(.97); background: rgba(255, 255, 255, .08); }
+  .msgrid button svg { width: 23px; height: 23px; color: var(--neon); }
+  .msgrid button[aria-current="page"] { border-color: rgba(61, 220, 151, .5); background: rgba(61, 220, 151, .08); }
+  .msgrid i { position: absolute; top: 10px; right: 10px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #e0245e; color: #fff; font: 700 11px/20px var(--mono); font-style: normal; text-align: center; }
+  .msacct { margin-top: 14px; width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: linear-gradient(135deg, rgba(61, 220, 151, .16), rgba(61, 220, 151, .04)); border: 1px solid rgba(61, 220, 151, .28); color: #f4f6fa; text-align: left; }
+  .msacct .av { width: 42px; height: 42px; flex: none; border-radius: 12px; display: grid; place-items: center; background: var(--neon); color: #03140c; font: 700 14px var(--mono); }
+  .msacct .av.off { background: rgba(61, 220, 151, .16); color: var(--neon); font-size: 20px; }
+  .msacct > span:nth-child(2) { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .msacct b { font: 700 15px var(--body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .msacct small { font-size: 12px; color: #8b93a3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .msacct em { margin-left: auto; font: 700 12px var(--body); font-style: normal; color: var(--neon); white-space: nowrap; }
+  body.sheet-open { overflow: hidden; }
+
+  /* dialogs become bottom sheets */
+  .adlg, #howdlg { margin: auto 0 0; width: 100%; max-width: 100%; max-height: 92dvh; border-radius: 26px 26px 0 0; animation: sheetIn .3s cubic-bezier(.2, .8, .2, 1); }
+  .abox { padding: 30px 20px calc(24px + env(safe-area-inset-bottom, 0px)); }
+  .abox h2 { font-size: 28px; }
+  .acctmenu { left: 10px !important; right: 10px !important; min-width: 0; }
+
+  /* ---------- tour ---------- */
+  .tour-head { padding: 26px 18px 20px; gap: 14px; }
+  .tour-name { font-size: 28px; }
+  .tprice { flex-wrap: wrap; }
+  .tactions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; gap: 8px; }
+  .tactions #tsave { display: none; }
+  .tactions .btn { flex-direction: column; justify-content: center; height: 62px; padding: 0 4px; gap: 6px; border-radius: 16px; font-size: 11.5px; }
+  .tactions .btn span { display: inline !important; }
+  .tactions .btn[data-m] span { display: none !important; }
+  .tactions .btn[data-m]::after { content: attr(data-m); }
+  .tactions .btn svg { width: 18px; height: 18px; }
+  .tkpis { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; background: none; border: 0; border-radius: 0; margin: 0 -18px; padding: 2px 18px 6px; scrollbar-width: none; }
+  .tkpis::-webkit-scrollbar { display: none; }
+  .tkpis > div { flex: 0 0 auto; min-width: 148px; border: 1px solid var(--line); border-radius: 18px; scroll-snap-align: start; padding: 14px 16px; }
+  .tkpis .profit { order: -1; min-width: 172px; border-color: transparent; }
+  .tkpis b { font-size: 25px; }
+  .tlayout { gap: 14px; margin-top: 14px; }
+  .mapcard { border-radius: 20px; }
+  #tourmap { height: 250px; min-height: 250px; }
+  .tmaplegend { font-size: 12px; gap: 10px; padding: 8px 12px; }
+  .ttabs { top: calc(58px + env(safe-area-inset-top, 0px)); }
+  .stoplist::before { left: 15px; }
+  .stop, .legc { grid-template-columns: 32px minmax(0, 1fr); }
+  .snum { width: 28px; height: 28px; margin: 14px 0 0 2px; font-size: 13px; }
+  .legc .ic { margin-left: 3px; }
+  .legc.total { margin-left: 32px; }
+  .scard { padding: 14px 14px 12px; border-radius: 18px; }
+  .shead .city { font-size: 21px; }
+  .scontact { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .scontact a, .scontact span, .sclock { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; overflow-wrap: normal; padding: 8px 10px; border-radius: 12px; }
+  .scontact .scnone { grid-column: 1 / -1; padding-left: 0; }
+  .sclock { grid-column: 1 / -1; justify-content: center; }
+  #view-tour { padding-bottom: 84px; }
+  .tmob { display: flex; position: fixed; left: 10px; right: 10px; bottom: calc(74px + env(safe-area-inset-bottom, 0px)); z-index: 1400; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; border-radius: 20px; background: rgba(10, 14, 22, .94); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, .1); box-shadow: 0 18px 40px -12px rgba(0, 0, 0, .6); color: #c7ccd6; animation: tin .35s cubic-bezier(.2, .8, .2, 1); }
+  .tmobn { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .tmobn small { font: 500 11px var(--body); color: #8b93a3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tmobn b { font: 800 21px/1.1 var(--display); letter-spacing: -.02em; color: var(--neon); font-variant-numeric: tabular-nums; }
+  .tmobn b.neg { color: #ff7a93; }
+  .tmobs { width: 44px; height: 44px; flex: none; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .04); color: #f4f6fa; display: grid; place-items: center; }
+  .tmobs svg { width: 18px; height: 18px; }
+  .tmobv { height: 44px; padding: 0 18px; flex: none; border: 0; border-radius: 14px; background: var(--neon); color: #03140c; font: 700 14px var(--body); display: inline-flex; align-items: center; gap: 6px; }
+  .tmobv svg { width: 16px; height: 16px; }
+  .tmobv.done { background: rgba(61, 220, 151, .14); color: var(--neon); }
+  .tmobv:disabled { opacity: .6; }
+  .tundo { left: 12px; right: 12px; transform: none; bottom: calc(146px + env(safe-area-inset-bottom, 0px)); justify-content: space-between; }
+  .tempty { padding: 34px 18px 40px; min-height: 60vh; }
+  .tempty .addcity { flex-direction: column; align-items: stretch; }
+
+  /* ---------- Turneele mele ---------- */
+  .trlist { grid-template-columns: 1fr; }
+  .trtop b { font-size: 19px; }
+  .tracts .btn { flex: 1; }
+}
+
+@media (max-width: 380px) {
+  .msgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tactions .btn { font-size: 10.5px; }
+}
