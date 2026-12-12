@@ -71,7 +71,10 @@ export function serveStatic(root: string, urlPath: string, res: Res): boolean {
   return true;
 }
 
+/** The visitor's IP. X-Forwarded-For is trusted only from a local proxy (nginx), never from the open internet. */
 export function clientIp(req: Req): string {
-  const fwd = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
-  return fwd || req.socket.remoteAddress || '?';
+  const peer = req.socket.remoteAddress || '?';
+  const local = peer === '127.0.0.1' || peer === '::1' || peer === '::ffff:127.0.0.1';
+  const fwd = local ? String(req.headers['x-forwarded-for'] || '').split(',').pop()!.trim() : '';
+  return fwd || peer;
 }
