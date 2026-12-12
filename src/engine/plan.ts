@@ -1,7 +1,8 @@
 import type { Market, Show } from '../data/market.js';
 import { getPerformer, KIND_PLURAL, summarize, type Performer, type PerformerSummary, type PlanKind } from './performers.js';
-import { addDays, clamp, median, norm, quantile, round, weekday } from './text.js';
+import { addDays, clamp, median, monthLabel, norm, quantile, round, weekday } from './text.js';
 import { REGIONS, regionOfCity } from './regions.js';
+import { cityGeo } from './geo.js';
 
 export interface PlanInput {
   /** performer key from search ("a:<id>" or "o:<troupe>") */
@@ -383,4 +384,143 @@ export function finalCaveats(m: Market, input: PlanInput, comps: Comparables, ch
     caveats.push('Unele săli nu au capacitate cunoscută: potrivirea pe mărime lipsește acolo.');
   if (input.month >= m.today.slice(0, 7)) caveats.push('Suprapunerile sunt cele cunoscute azi: o parte din spectacolele lunii nu sunt încă anunțate.');
   if (typical === null) caveats.push('Mărimea obișnuită a publicului nu e cunoscută: sălile nu sunt filtrate pe mărime.');
+}
+
+export interface EvidenceShow {
+  id: number;
+  title: string;
+  city: string;
+  day: string;
+  venue: string | null;
+  url: string;
+  kind: string;
+  fill: number | null;
+  fillMethod: string | null;
+  perDay: number | null;
+  soldOut: boolean;
+}
+
+export interface ScheduleRow {
+  key: string;
+  city: string;
+  day: string | null;
+  why: string;
+  venue: { id: number; name: string; capacity: number | null } | null;
+}
+
+export interface PlanResult {
+  input: PlanInput;
+  month: string;
+  monthLabel: string;
+  anchor: Anchor;
+  performer: PerformerSummary | null;
+  comparables: { total: number; past: number; measured: number; widened: boolean };
+  cities: (CityRow & { why: string; region: string | null })[];
+  chosen: string[];
+  venues: Record<string, VenueRow[]>;
+  dates: Record<string, Dates>;
+  nationalBig: number[];
+  prices: PriceAdvice;
+  schedule: ScheduleRow[];
+  confidence: Confidence;
+  caveats: string[];
+  geo: Record<string, { lat: number; lng: number }>;
+  evidence: Record<number, EvidenceShow>;
+  dataAsOf: string;
+}
+
+function evidenceOf(s: Show): EvidenceShow {
+  return {
+    id: s.id,
+    title: s.title,
+    city: s.city,
+    day: s.day,
+    venue: s.venue?.name ?? null,
+    url: s.url,
+    kind: s.kind,
+    fill: s.fill === null ? null : round(s.fill, 0.01),
+    fillMethod: s.fillMethod,
+    perDay: s.perDay === null ? null : round(s.perDay, 0.1),
+    soldOut: s.soldOut,
+  };
+}
+
+/** "Plan a show": cities, halls, evenings, price and confidence for one month. */
+export function planShow(m: Market, input: PlanInput): PlanResult {
+  if (!/^\d{4}-\d{2}$/.test(input.month)) throw new Error('Luna trebuie să fie de forma AAAA-LL.');
+  const caveats: string[] = [];
+  const { p, summary } = performerOf(m, input);
+  const anchor = anchorOf(m, input, p);
+  const own = p?.shows ?? [];
+  const comps = comparablesFor(m, anchor, new Set(own.map((s) => s.id)), comparableWindow(input), caveats);
+  const typical = summary?.typicalCapacity ?? null;
+  const rows = scoreCities(m, comps.shows, own, input.month);
+  const { chosen } = chooseCities(m, rows, comps.shows, input, typical, caveats);
+  const kindPlural = KIND_PLURAL[anchor.kind];
+
+  const venues: Record<string, VenueRow[]> = {};
+  const dates: Record<string, Dates> = {};
+  for (const r of chosen) {
+    venues[r.key] = venuesIn(comps.shows, r.key, typical);
+    dates[r.key] = datesIn(m, comps.shows, own, r.key, input.month);
+  }
+  const prices = pricesFrom(comps.shows, caveats);
+  finalCaveats(m, input, comps, chosen, venues, typical, caveats);
+
+  // One free Friday/Saturday per city, never the same evening twice.
+  const taken = new Set<string>();
+  const schedule: ScheduleRow[] = chosen.map((r) => {
+    const day = dates[r.key].freeWeekends.find((d) => !taken.has(d)) ?? null;
+    if (day) taken.add(day);
+    const v = venues[r.key].find((x) => x.fit === 'potrivită') ?? venues[r.key][0] ?? null;
+    return {
+      key: r.key,
+      city: r.city,
+      day,
+      why: day ? 'prima vineri sau sâmbătă fără alt spectacol de același fel în oraș (±2 zile)' : 'nicio vineri sau sâmbătă liberă în luna aleasă',
+      venue: v ? { id: v.id, name: v.name, capacity: v.capacity } : null,
+    };
+  });
+  schedule.sort((a, b) => (a.day ?? '9999').localeCompare(b.day ?? '9999'));
+
+  const big = nationalBig(m, input.month);
+  const shown = [...rows.slice(0, 12), ...chosen.filter((r) => !rows.slice(0, 12).includes(r))];
+  const geoAll = cityGeo(m);
+  const geo: PlanResult['geo'] = {};
+  for (const k of [...shown.map((r) => r.key), ...own.filter((s) => !s.past).map((s) => s.cityKey)]) {
+    const g = geoAll.get(k);
+    if (g) geo[k] = g;
+  }
+  const ids = new Set<number>([
+    ...chosen.flatMap((r) => r.evidence),
+    ...Object.values(dates).flatMap((d) => d.conflicts.flatMap((c) => c.shows)),
+    ...big,
+    ...own.map((s) => s.id),
+  ]);
+  const evidence: Record<number, EvidenceShow> = {};
+  for (const id of ids) {
+    const s = m.byId.get(id);
+    if (s) evidence[id] = evidenceOf(s);
+  }
+
+  return {
+    input,
+    month: input.month,
+    monthLabel: monthLabel(input.month),
+    anchor,
+    performer: summary,
+    comparables: { total: comps.shows.length, past: comps.past, measured: comps.measured, widened: comps.widened },
+    cities: shown.map((r) => ({ ...r, evidence: r.evidence.slice(0, 40), why: cityWhy(r, kindPlural), region: regionOfCity(m, r.key) })),
+    chosen: chosen.map((r) => r.key),
+    venues,
+    dates,
+    nationalBig: big,
+    prices,
+    schedule,
+    confidence: confidenceOf(comps, chosen, venues, kindPlural),
+    caveats,
+    geo,
+    evidence,
+    dataAsOf: m.meta.generated_at,
+  };
 }

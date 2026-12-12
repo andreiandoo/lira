@@ -1,7 +1,9 @@
 import { createServer } from 'node:http';
 import { resolve } from 'node:path';
 import { config } from './config.js';
-import { HttpError, json, serveStatic, type Req, type Res } from './http.js';
+import { HttpError, json, readJson, serveStatic, type Req, type Res } from './http.js';
+import { planShow, type PlanInput } from './engine/plan.js';
+import { findPerformers } from './engine/performers.js';
 import { getMarket, initMarket, overview } from './app.js';
 
 const PUBLIC = resolve('public');
@@ -15,11 +17,30 @@ function getMarketOr503() {
   }
 }
 
-async function api(req: Req, res: Res, path: string): Promise<void> {
+/** Only known fields, bounded lengths: the input comes from the browser. */
+function cleanInput(b: Record<string, unknown>): PlanInput {
+  const str = (v: unknown, max = 80) => (typeof v === 'string' ? v.slice(0, max) : undefined);
+  const month = str(b.month, 7);
+  if (!month || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new HttpError(400, 'Alege luna (AAAA-LL).');
+  const kind = str(b.kind);
+  return {
+    month,
+    performer: str(b.performer),
+    kind: kind === 'concert' || kind === 'standup' || kind === 'theater' ? kind : undefined,
+    genre: str(b.genre, 30),
+    region: str(b.region, 20),
+    nCities: typeof b.nCities === 'number' ? Math.max(1, Math.min(12, Math.round(b.nCities))) : undefined,
+    cities: Array.isArray(b.cities) ? b.cities.slice(0, 12).map((c) => str(c)).filter((c): c is string => !!c) : undefined,
+  };
+}
+
+async function api(req: Req, res: Res, path: string, url: URL): Promise<void> {
   const M = req.method || 'GET';
   if (M === 'GET' && path === '/api/health') return json(res, 200, { ok: true, started });
   getMarketOr503();
   if (M === 'GET' && path === '/api/overview') return json(res, 200, overview());
+  if (M === 'GET' && path === '/api/performers') return json(res, 200, findPerformers(getMarket(), String(url.searchParams.get('q') ?? '').slice(0, 80)));
+  if (M === 'POST' && path === '/api/plan') return json(res, 200, planShow(getMarket(), cleanInput(await readJson(req))));
   throw new HttpError(404, 'Nu există.');
 }
 
@@ -28,7 +49,7 @@ const server = createServer(async (req, res) => {
   const path = url.pathname;
   try {
     if (path === '/health') return json(res, 200, { ok: true });
-    if (path.startsWith('/api/')) return await api(req, res, path);
+    if (path.startsWith('/api/')) return await api(req, res, path, url);
     if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Metodă nepermisă.');
     if (serveStatic(PUBLIC, path, res)) return;
     // App routes (/, /app/...) all load the single page.
