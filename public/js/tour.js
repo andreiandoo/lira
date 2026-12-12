@@ -178,9 +178,10 @@
   }
   function stopCard(s, i, r) {
     const inp = T.stops[i] || {};
-    const conf = s.typicalError <= 12 ? 3 : s.typicalError <= 22 ? 2 : 1;
-    const confTxt = ['', 'estimare slabă', 'estimare medie', 'estimare bună'][conf];
-    const range = s.fillRange ? `între ${pc(s.fillRange.lo)} și ${pc(s.fillRange.hi)}` : `±${s.typicalError} puncte`;
+    const conf = s.typicalError <= 22 ? 3 : s.typicalError <= 27 ? 2 : 1;
+    const confTxt = `±${s.typicalError} pct`;
+    const how = s.fillSource === 'model' ? 'modelul de vânzări tics.ro' : 'formula pe sală, oraș și țară (modelul nu a răspuns)';
+    const range = `${how}: estimăm ${pc(s.fill)} ocupare; la spectacole asemănătoare greșim în medie cu ${s.typicalError} puncte, în plus sau în minus`;
     const cap = s.venue.capacity;
     const beOk = s.breakEven !== null && s.breakEven <= s.tickets;
     const flags = [];
@@ -206,7 +207,7 @@
           <div class="fillbar" data-tip="ocupare estimată ${pc(s.fill)}${s.breakEvenPct !== null ? `, pragul de rentabilitate la ${pc(s.breakEvenPct)}` : ''}"><i style="width:${Math.min(100, Math.round(s.fill * 100))}%"></i>${s.breakEvenPct !== null && s.breakEvenPct <= 1 ? `<span class="be" style="left:${Math.round(s.breakEvenPct * 100)}%"></span>` : ''}</div>
           <div class="smeta">
             <span><b>${nf(s.tickets)}</b> bilete${cap ? ` din ${nf(cap)}` : ''} (${pc(s.fill)})${s.ticketsSource === 'ales de tine' ? ', puse de tine' : ''}</span>
-            <span class="conf c${conf}" data-tip="${esc(`${s.fillSource === 'model' ? 'modelul de ocupare' : 'formula pe sală, oraș și țară'}: ${range}`)}">${confTxt}</span>
+            <span class="conf c${conf}" data-tip="${esc(range)}">${confTxt}</span>
             ${s.breakEven === null ? '<span class="no">nu iese pe zero nici cu sala plină</span>' : `<span class="${beOk ? 'ok' : 'no'}">pe zero de la ${nf(s.breakEven)} bilete</span>`}
             <span>${nf(s.price)} lei biletul</span>
           </div>
