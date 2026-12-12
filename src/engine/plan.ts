@@ -198,3 +198,56 @@ export function chooseCities(m: Market, rows: CityRow[], comps: Show[], input: P
 function emptyRow(m: Market, key: string): CityRow {
   return { key, city: m.cities.get(key) ?? key, past: 0, measured: 0, medianFill: null, medianPerDay: null, soldOut: 0, inMonth: 0, performerRecent: null, own: [], ownMedianFill: null, thin: true, score: 0, evidence: [] };
 }
+
+export type Fit = 'potrivită' | 'mică' | 'mare' | 'necunoscut';
+
+export interface VenueRow {
+  id: number;
+  name: string;
+  capacity: number | null;
+  capacitySource: string | null;
+  shows: number;
+  medianFill: number | null;
+  fit: Fit;
+  lat: number | null;
+  lng: number | null;
+  evidence: number[];
+}
+
+export function fitOf(capacity: number | null, typical: number | null): Fit {
+  if (capacity === null || typical === null) return 'necunoscut';
+  if (capacity < typical * 0.6) return 'mică';
+  if (capacity > typical * 1.8) return 'mare';
+  return 'potrivită';
+}
+
+/** Halls that hosted comparable shows in the city: right size first, then the most used. Max 8. */
+export function venuesIn(comps: Show[], cityKey: string, typical: number | null): VenueRow[] {
+  const byVenue = new Map<number, Show[]>();
+  for (const s of comps) {
+    if (s.cityKey !== cityKey || !s.venue || s.venue.pseudo) continue;
+    const arr = byVenue.get(s.venue.id) ?? [];
+    arr.push(s);
+    byVenue.set(s.venue.id, arr);
+  }
+  const order: Record<Fit, number> = { 'potrivită': 0, necunoscut: 1, mare: 2, 'mică': 3 };
+  return [...byVenue.values()]
+    .map((evs) => {
+      const v = evs[0].venue!;
+      const fills = evs.map((s) => s.fill).filter((f): f is number => f !== null);
+      return {
+        id: v.id,
+        name: v.name,
+        capacity: v.capacity,
+        capacitySource: v.capacitySource,
+        shows: evs.length,
+        medianFill: fills.length ? round(median(fills), 0.01) : null,
+        fit: fitOf(v.capacity, typical),
+        lat: v.lat,
+        lng: v.lng,
+        evidence: evs.map((s) => s.id),
+      };
+    })
+    .sort((a, b) => order[a.fit] - order[b.fit] || b.shows - a.shows)
+    .slice(0, 8);
+}
