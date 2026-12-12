@@ -1,6 +1,6 @@
 import type { Market, Show } from '../data/market.js';
 import { getPerformer, KIND_PLURAL, summarize, type Performer, type PerformerSummary, type PlanKind } from './performers.js';
-import { addDays, clamp, median, norm, round, weekday } from './text.js';
+import { addDays, clamp, median, norm, quantile, round, weekday } from './text.js';
 import { REGIONS, regionOfCity } from './regions.js';
 
 export interface PlanInput {
@@ -291,4 +291,72 @@ export function nationalBig(m: Market, month: string): number[] {
   const start = month + '-01';
   const end = monthEnd(month);
   return m.shows.filter((s) => s.music && s.day >= start && s.day <= end && (s.kind === 'festival' || (s.capacity ?? 0) >= 5000)).map((s) => s.id);
+}
+
+export const PRICE_KINDS: Record<string, string> = {
+  standard: 'standard',
+  early: 'early bird / presale',
+  vip: 'VIP',
+  reduced: 'redus (elevi/studenți)',
+  group: 'grup / pachet',
+  child: 'copii',
+};
+
+export interface PriceRow {
+  kind: string;
+  label: string;
+  shows: number;
+  p25: number | null;
+  median: number | null;
+  p75: number | null;
+  fastShows: number;
+  fastMedian: number | null;
+}
+
+export interface PriceAdvice {
+  rows: PriceRow[];
+  recommendation: { low: number; high: number; basis: string } | null;
+}
+
+/**
+ * Prices per ticket kind at comparable shows (one median per show, so a show with 20 price tiers
+ * counts once). Recommendation for the standard ticket: the middle half of prices at the shows
+ * that sold fastest (top third by tickets/day or by fill), else the lower half of all prices.
+ */
+export function pricesFrom(comps: Show[], caveats: string[]): PriceAdvice {
+  const speed = (s: Show) => s.perDay ?? (s.fill !== null ? s.fill * 100 : null);
+  const speeds = comps.map(speed).filter((x): x is number => x !== null).sort((a, b) => a - b);
+  const fastCut = quantile(speeds, 2 / 3) ?? Infinity;
+  const rows: PriceRow[] = [];
+  for (const [kind, label] of Object.entries(PRICE_KINDS)) {
+    const per = comps.map((s) => ({ s, p: median(s.prices[kind] ?? []) })).filter((x): x is { s: Show; p: number } => x.p !== null);
+    if (!per.length) continue;
+    const ps = per.map((x) => x.p).sort((a, b) => a - b);
+    const fast = per.filter((x) => (speed(x.s) ?? -1) >= fastCut).map((x) => x.p);
+    rows.push({
+      kind,
+      label,
+      shows: per.length,
+      p25: round(quantile(ps, 0.25), 5),
+      median: round(quantile(ps, 0.5), 5),
+      p75: round(quantile(ps, 0.75), 5),
+      fastShows: fast.length,
+      fastMedian: round(median(fast), 5),
+    });
+  }
+  const std = rows.find((r) => r.kind === 'standard');
+  let recommendation: PriceAdvice['recommendation'] = null;
+  if (std && std.shows >= 5) {
+    const fp = comps
+      .filter((s) => (speed(s) ?? -1) >= fastCut)
+      .map((s) => median(s.prices.standard ?? []))
+      .filter((x): x is number => x !== null)
+      .sort((a, b) => a - b);
+    if (fp.length >= 5) {
+      recommendation = { low: round(quantile(fp, 0.25), 5)!, high: round(quantile(fp, 0.75), 5)!, basis: `prețul standard la cele ${fp.length} spectacole comparabile care s-au vândut cel mai bine (treimea de sus)` };
+    } else {
+      recommendation = { low: std.p25!, high: std.median!, basis: `prețul standard la ${std.shows} spectacole comparabile (prea puține vânzări măsurate ca să alegem doar ce s-a vândut bine)` };
+    }
+  } else caveats.push('Prea puține prețuri comparabile pentru o recomandare de preț.');
+  return { rows, recommendation };
 }
