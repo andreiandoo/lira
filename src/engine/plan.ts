@@ -1,6 +1,6 @@
 import type { Market, Show } from '../data/market.js';
 import { getPerformer, KIND_PLURAL, summarize, type Performer, type PerformerSummary, type PlanKind } from './performers.js';
-import { addDays, clamp, median, norm, round } from './text.js';
+import { addDays, clamp, median, norm, round, weekday } from './text.js';
 import { REGIONS, regionOfCity } from './regions.js';
 
 export interface PlanInput {
@@ -250,4 +250,45 @@ export function venuesIn(comps: Show[], cityKey: string, typical: number | null)
     })
     .sort((a, b) => order[a.fit] - order[b.fit] || b.shows - a.shows)
     .slice(0, 8);
+}
+
+export interface Conflict {
+  day: string;
+  shows: number[];
+}
+
+export interface Dates {
+  conflicts: Conflict[];
+  freeWeekends: string[];
+}
+
+/**
+ * Evenings to avoid: days with a comparable show in the city in that month (as known today), plus
+ * the performer's own shows there. Free weekends: Fridays and Saturdays with nothing comparable
+ * two days before or after, not in the past.
+ */
+export function datesIn(m: Market, comps: Show[], own: Show[], cityKey: string, month: string): Dates {
+  const start = month + '-01';
+  const end = monthEnd(month);
+  const inMonth = [...comps, ...own].filter((s) => s.cityKey === cityKey && s.day >= start && s.day <= end);
+  const byDay = new Map<string, Set<number>>();
+  for (const s of inMonth) byDay.set(s.day, (byDay.get(s.day) ?? new Set()).add(s.id));
+  const busy = new Set<string>();
+  for (const s of inMonth) for (let d = -2; d <= 2; d++) busy.add(addDays(s.day, d));
+  const freeWeekends: string[] = [];
+  for (let d = start; d <= end; d = addDays(d, 1)) {
+    const w = weekday(d);
+    if ((w === 5 || w === 6) && !busy.has(d) && d >= m.today) freeWeekends.push(d);
+  }
+  return {
+    conflicts: [...byDay.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([day, ids]) => ({ day, shows: [...ids] })),
+    freeWeekends,
+  };
+}
+
+/** Festivals and very big shows in the whole country that month (they take the same audience). */
+export function nationalBig(m: Market, month: string): number[] {
+  const start = month + '-01';
+  const end = monthEnd(month);
+  return m.shows.filter((s) => s.music && s.day >= start && s.day <= end && (s.kind === 'festival' || (s.capacity ?? 0) >= 5000)).map((s) => s.id);
 }
