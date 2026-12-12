@@ -6,6 +6,8 @@ import { planShow, type PlanInput } from './engine/plan.js';
 import { findPerformers } from './engine/performers.js';
 import { ask, getMarket, initMarket, overview } from './app.js';
 import { allow } from './limits.js';
+import { planTour } from './engine/tour.js';
+import { cleanTourInput } from './tourInput.js';
 
 const PUBLIC = resolve('public');
 const started = new Date().toISOString();
@@ -48,6 +50,10 @@ async function api(req: Req, res: Res, path: string, url: URL): Promise<void> {
     return json(res, 200, await ask(q));
   }
   if (M === 'POST' && path === '/api/plan') return json(res, 200, planShow(getMarket(), cleanInput(await readJson(req))));
+  if (M === 'POST' && path === '/api/tour') {
+    if (!allow('tour:' + clientIp(req), 300)) throw new HttpError(429, 'Prea multe calcule într-o oră. Încearcă puțin mai târziu.');
+    return json(res, 200, await planTour(getMarket(), cleanTourInput(await readJson(req))));
+  }
   throw new HttpError(404, 'Nu există.');
 }
 
