@@ -2,13 +2,24 @@ import { createServer } from 'node:http';
 import { resolve } from 'node:path';
 import { config } from './config.js';
 import { HttpError, json, serveStatic, type Req, type Res } from './http.js';
+import { getMarket, initMarket, overview } from './app.js';
 
 const PUBLIC = resolve('public');
 const started = new Date().toISOString();
 
+function getMarketOr503() {
+  try {
+    return getMarket();
+  } catch {
+    throw new HttpError(503, 'Datele se încarcă. Încearcă din nou în câteva secunde.');
+  }
+}
+
 async function api(req: Req, res: Res, path: string): Promise<void> {
   const M = req.method || 'GET';
   if (M === 'GET' && path === '/api/health') return json(res, 200, { ok: true, started });
+  getMarketOr503();
+  if (M === 'GET' && path === '/api/overview') return json(res, 200, overview());
   throw new HttpError(404, 'Nu există.');
 }
 
@@ -34,3 +45,5 @@ const server = createServer(async (req, res) => {
 server.listen(config.port, config.host, () => {
   console.log(`LiRa on http://${config.host}:${config.port}`);
 });
+
+initMarket().catch((e) => console.error('[date] încărcarea a eșuat:', (e as Error).message));
