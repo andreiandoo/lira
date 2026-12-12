@@ -41,7 +41,7 @@ export function overview(m: Market = getMarket()) {
     byKind[s.kind] = (byKind[s.kind] ?? 0) + 1;
     if ((PLANNED_KINDS as readonly string[]).includes(s.kind) && s.cityKey) perCity.set(s.cityKey, (perCity.get(s.cityKey) ?? 0) + 1);
   }
-  const radar = [...perCity.entries()]
+  const liveCities = [...perCity.entries()]
     .filter(([k]) => geo.has(k))
     .sort((a, b) => b[1] - a[1])
     .slice(0, 22)
@@ -58,8 +58,8 @@ export function overview(m: Market = getMarket()) {
     measured,
     platforms: m.platforms,
     venues: m.venues.size,
-    radar,
-    radarTotal: [...perCity.values()].reduce((a, b) => a + b, 0),
+    liveCities,
+    liveTotal: [...perCity.values()].reduce((a, b) => a + b, 0),
     buckets: m.buckets,
     claude: Boolean(config.anthropicKey),
   };
