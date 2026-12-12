@@ -18,6 +18,7 @@ import { norm } from './engine/text.js';
 import { homeData, renderHome } from './home.js';
 import { accountApi, recordAsk } from './accountApi.js';
 import { marketAccountApi, scanAllAlerts } from './marketApi.js';
+import { adminApi, applyVenueOverrides } from './adminApi.js';
 
 const PUBLIC = resolve('public');
 const started = new Date().toISOString();
@@ -55,6 +56,7 @@ async function api(req: Req, res: Res, path: string, url: URL): Promise<void> {
   if (await accountApi(req, res, path)) return;
   const market = getMarketOr503();
   if (await marketAccountApi(req, res, path, url, market)) return;
+  if (await adminApi(req, res, path, market)) return;
   if (M === 'GET' && path === '/api/overview') return json(res, 200, overview());
   if (M === 'GET' && path === '/api/performers') return json(res, 200, findPerformers(getMarket(), String(url.searchParams.get('q') ?? '').slice(0, 80)));
   if (M === 'POST' && path === '/api/ask') {
@@ -120,5 +122,6 @@ server.listen(config.port, config.host, () => {
   console.log(`LiRa on http://${config.host}:${config.port}`);
 });
 
+afterMarketLoad(applyVenueOverrides);
 afterMarketLoad(scanAllAlerts);
 initMarket().catch((e) => console.error('[date] încărcarea a eșuat:', (e as Error).message));

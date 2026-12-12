@@ -245,7 +245,8 @@
         <button type="submit" class="btn primary">Fă contul</button>
       </form>
       <div id="upw"></div>
-      <div id="ulist">${window.LR.SK.cards(2)}</div>`;
+      <div id="ulist">${window.LR.SK.cards(2)}</div>
+      <div class="block" id="uclaims"><h2>Cereri „artistul meu”</h2><p class="lead">Un utilizator vede vânzările private ale unui artist doar după ce aprobi aici.</p><div id="uclist"></div></div>`;
     const f = $('#ucreate', el);
     const out = $('#upw', el);
     const showPw = (email, pw, what) => {
@@ -261,6 +262,17 @@
           <span class="ua">${u.id === A.user.id ? '<small class="muted">tu</small>' : `<button type="button" class="btn" data-ureset>Parolă nouă</button><button type="button" class="btn" data-utoggle>${u.disabled ? 'Pornește' : 'Oprește'}</button>`}</span>
         </div>`).join('')}</div>`;
     };
+    const drawClaims = (rows) => {
+      const open = rows.filter((c) => c.status === 'pending');
+      const ok = rows.filter((c) => c.status === 'approved');
+      $('#uclist', el).innerHTML = (open.length ? open.map((c) => `
+        <article class="crow2" data-cid="${esc(c.id)}"><span class="cstar" aria-hidden="true">★</span>
+          <div><b>${esc(c.artistName)}</b><small>${esc(c.userName || c.userEmail)} · ${esc(c.userEmail)} · ${esc(when(c.at))}</small></div>
+          <div class="ua"><button type="button" class="btn primary" data-decide="approved">Aprobă</button><button type="button" class="btn" data-decide="rejected">Respinge</button></div>
+        </article>`).join('') : '<p class="muted">Nicio cerere nouă.</p>')
+        + (ok.length ? `<p class="muted small">Aprobate: ${ok.map((c) => `${esc(c.artistName)} (${esc(c.userName || c.userEmail)})`).join(', ')}</p>` : '');
+    };
+    const loadClaims = async () => { try { drawClaims(await api('/api/claims')); } catch (x) { $('#uclist', el).innerHTML = `<p class="aerr">${esc(x.message)}</p>`; } };
     const load = async () => { list = await api('/api/users'); draw(); };
     f.onsubmit = async (e) => {
       e.preventDefault();
@@ -277,6 +289,11 @@
       const c = e.target.closest('[data-copy]');
       if (c) { try { await navigator.clipboard.writeText(c.dataset.copy); c.textContent = 'Copiată'; } catch { /* select by hand */ } return; }
       if (e.target.closest('[data-pwx]')) { out.innerHTML = ''; return; }
+      const dec = e.target.closest('[data-decide]');
+      if (dec) {
+        try { await api(`/api/claims/${dec.closest('[data-cid]').dataset.cid}/decide`, { status: dec.dataset.decide }); } catch (x) { alert(x.message); }
+        return loadClaims();
+      }
       const row = e.target.closest('.ur[data-id]');
       if (!row) return;
       const u = list.find((x) => x.id === row.dataset.id);
@@ -291,6 +308,7 @@
       } catch (x) { out.innerHTML = `<p class="aerr">${esc(x.message)}</p>`; }
     };
     try { await load(); } catch (x) { $('#ulist', el).innerHTML = `<p class="aerr">${esc(x.message)}</p>`; }
+    await loadClaims();
   });
 
   addTab({ slot: 'folio', view: 'history', label: 'Istoric', icon: ICON.hist, need: 'user', order: 2 });

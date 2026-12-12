@@ -66,6 +66,12 @@ main .aerr { background: var(--pink-soft); color: var(--pink); }
 .ua { display: flex; gap: 8px; justify-content: flex-end; }
 .ua .btn { min-height: 34px; padding: 0 12px; font-size: 13px; }
 
+#uclaims { margin-top: 16px; }
+.crow2 { display: grid; grid-template-columns: 32px 1fr auto; gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+.crow2 b { display: block; }
+.crow2 small { font-size: 12px; color: var(--ink-3); }
+.cstar { color: var(--gold); font-size: 22px; text-align: center; }
+
 @media (max-width: 900px) {
   .acctbtn.mob { display: inline-flex; height: 36px; }
   .acctbtn.mob .nm { display: none; }
