@@ -42,29 +42,45 @@
   const SLUG = { plan: '', tour: 'turneu', prec: 'precizie' };
   const VIEW_OF = { turneu: 'tour', precizie: 'prec' };
   const TITLES = { plan: 'Planifică', tour: 'Turneu', prec: 'Cât de bine estimăm' };
+  /** Which sidebar tab is lit for a screen without its own tab (an artist page lights "Artiștii mei"). */
+  const TAB_OF = {};
   const views = {};
   let routing = false;
-  function setRoute(name, replace) {
-    const u = '/app' + (SLUG[name] ? '/' + SLUG[name] : '');
+  /** Screens added by other modules; the <section id="view-<name>"> is created when missing. */
+  function addView(name, slug, title, tab) {
+    SLUG[name] = slug;
+    VIEW_OF[slug] = name;
+    TITLES[name] = title;
+    if (tab) TAB_OF[name] = tab;
+    if (!document.getElementById('view-' + name)) {
+      const s = document.createElement('section');
+      s.id = 'view-' + name;
+      s.hidden = true;
+      $('main').appendChild(s);
+    }
+  }
+  function setRoute(name, replace, param) {
+    const u = '/app' + (SLUG[name] ? '/' + SLUG[name] : '') + (param ? '/' + encodeURIComponent(param) : '');
     if (location.pathname !== u) history[replace ? 'replaceState' : 'pushState']({}, '', u);
   }
-  function showView(name) {
+  function showView(name, param) {
     if (!TITLES[name]) name = 'plan';
-    for (const v of Object.keys(TITLES)) $('#view-' + v).hidden = v !== name;
+    for (const v of Object.keys(TITLES)) { const el = $('#view-' + v); if (el) el.hidden = v !== name; }
+    const lit = TAB_OF[name] || name;
     for (const b of $$('.tabs button')) {
-      if (b.dataset.view === name) b.setAttribute('aria-current', 'page');
+      if (b.dataset.view === lit) b.setAttribute('aria-current', 'page');
       else b.removeAttribute('aria-current');
     }
     document.title = `${TITLES[name]} | LiRa`;
     document.body.classList.toggle('plan-empty', name === 'plan' && !$('#out').children.length);
-    if (views[name]) views[name]();
-    if (!routing) setRoute(name, false);
+    if (!routing) setRoute(name, false, param);
+    if (views[name]) views[name](param);
     window.scrollTo({ top: 0 });
   }
   function routeFromUrl() {
-    const seg = location.pathname.replace(/^\/app\/?/, '').split('/').filter(Boolean)[0];
+    const [seg, param] = location.pathname.replace(/^\/app\/?/, '').split('/').filter(Boolean);
     routing = true;
-    try { showView(VIEW_OF[seg] || 'plan'); } finally { routing = false; }
+    try { showView(VIEW_OF[seg] || 'plan', param ? decodeURIComponent(param) : undefined); } finally { routing = false; }
   }
   addEventListener('popstate', routeFromUrl);
 
@@ -218,11 +234,11 @@
   const solid = () => $('.topbar').classList.toggle('solid', scrollY > 60);
   addEventListener('scroll', solid, { passive: true });
   solid();
-  for (const b of $$('.tabs button')) b.addEventListener('click', () => showView(b.dataset.view));
+  document.addEventListener('click', (e) => { const b = e.target.closest('.tabs button[data-view]'); if (b) showView(b.dataset.view); });
 
   window.LR = {
     $, $$, esc, md, nf, dec, lei, pc, MONTHS, MONTHS_LONG, WD, wd, day, dayShort, dayNoYear, monthName, addDays, reduced,
-    api, SK, views, showView, routeFromUrl, setRoute, evidence, setEvidence: (e) => (EV = { ...EV, ...e }), attachAutocomplete, openHow,
+    api, SK, views, showView, addView, routeFromUrl, setRoute, evidence, setEvidence: (e) => (EV = { ...EV, ...e }), attachAutocomplete, openHow,
     status: { text: 'date live' },
   };
 })();

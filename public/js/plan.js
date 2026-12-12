@@ -117,7 +117,7 @@
     out.innerHTML = SK.plan();
     document.body.classList.remove('plan-empty');
     try {
-      const r = await api('/api/ask', { q });
+      const r = await api('/api/ask', { q, record });
       if (record) remember(q);
       render(r);
     } catch (e) {

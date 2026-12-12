@@ -16,6 +16,8 @@ import { getPerformer, summarize } from './engine/performers.js';
 import { cityGeo } from './engine/geo.js';
 import { norm } from './engine/text.js';
 import { homeData, renderHome } from './home.js';
+import { accountApi, recordAsk } from './accountApi.js';
+import { marketAccountApi } from './marketApi.js';
 
 const PUBLIC = resolve('public');
 const started = new Date().toISOString();
@@ -48,14 +50,21 @@ function cleanInput(b: Record<string, unknown>): PlanInput {
 async function api(req: Req, res: Res, path: string, url: URL): Promise<void> {
   const M = req.method || 'GET';
   if (M === 'GET' && path === '/api/health') return json(res, 200, { ok: true, started });
+  // A cross-site form cannot send JSON without a preflight: every POST must declare JSON.
+  if (M === 'POST' && !String(req.headers['content-type'] ?? '').includes('application/json')) throw new HttpError(415, 'Trimite JSON.');
+  if (await accountApi(req, res, path)) return;
   getMarketOr503();
+  if (await marketAccountApi(req, res, path, url)) return;
   if (M === 'GET' && path === '/api/overview') return json(res, 200, overview());
   if (M === 'GET' && path === '/api/performers') return json(res, 200, findPerformers(getMarket(), String(url.searchParams.get('q') ?? '').slice(0, 80)));
   if (M === 'POST' && path === '/api/ask') {
     if (!allow('ask:' + clientIp(req), config.askPerIpPerHour)) throw new HttpError(429, 'Prea multe întrebări într-o oră. Încearcă puțin mai târziu.');
-    const q = String((await readJson<{ q?: unknown }>(req)).q ?? '').trim().slice(0, 500);
+    const b = await readJson<{ q?: unknown; record?: unknown }>(req);
+    const q = String(b.q ?? '').trim().slice(0, 500);
     if (q.length < 3) throw new HttpError(400, 'Scrie ce vrei să planifici.');
-    return json(res, 200, await ask(q));
+    const r = await ask(q);
+    if (b.record !== false) recordAsk(req, q, r);
+    return json(res, 200, r);
   }
   if (M === 'POST' && path === '/api/plan') return json(res, 200, planShow(getMarket(), cleanInput(await readJson(req))));
   if (M === 'GET' && path === '/api/tour/cities') {

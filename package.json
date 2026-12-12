@@ -12,7 +12,8 @@
     "start": "tsx src/server.ts",
     "check": "tsc --noEmit",
     "test": "node scripts/test.mjs",
-    "secrets": "node scripts/check-secrets.mjs --all"
+    "secrets": "node scripts/check-secrets.mjs --all",
+    "user": "tsx scripts/user.ts"
   },
   "devDependencies": {
     "@types/node": "^20.19.43",
