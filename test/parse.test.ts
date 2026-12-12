@@ -44,3 +44,17 @@ test('named cities beat the region; missing month is reported', () => {
   assert.equal(p.input, null);
   assert.deepEqual(p.missing, ['luna']);
 });
+
+test('Claude fills only the gaps, validated on data', async () => {
+  const { completeWith } = await import('../src/nl/parse.js');
+  const p = parseRequest(m, 'vreau ceva frumos', today);
+  const r = completeWith(m, p, { performer: 'Trupa Care Nu Exista', kind: null, genre: 'rock', month: '2027-05', cities: ['București', 'Atlantida'], n_cities: 2, region: null });
+  assert.equal(r.input?.month, '2027-05');
+  assert.equal(r.input?.genre, 'rock');
+  assert.equal(r.input?.performer, undefined);
+  assert.deepEqual(r.input?.cities, ['bucuresti']);
+  assert.ok(r.understood.every((l) => l.endsWith('(AI)')));
+  const k = completeWith(m, parseRequest(m, 'concert rock în aprilie 2027', today), { performer: null, kind: null, genre: 'jazz', month: '2027-09', cities: [], n_cities: null, region: null });
+  assert.equal(k.input?.month, '2027-04');
+  assert.equal(k.input?.genre, 'rock');
+});

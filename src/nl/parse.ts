@@ -1,6 +1,7 @@
 import type { Market } from '../data/market.js';
 import { performerIn, type Performer, type PlanKind } from '../engine/performers.js';
 import type { PlanInput } from '../engine/plan.js';
+import type { ClaudeFields } from './claude.js';
 import { REGIONS, regionIn } from '../engine/regions.js';
 import { hasAny, hasWord, MONTHS_RO, norm } from '../engine/text.js';
 
@@ -157,4 +158,30 @@ export function parseRequest(m: Market, q: string, today: string): Parsed {
   };
   const { understood, missing } = describe(m, fields);
   return { input: buildInput(fields), understood, missing, fields };
+}
+
+/**
+ * Rules win where they found something; Claude only fills the gaps, and every value it gives is
+ * checked against the data (an unknown performer or city is dropped). Lines it filled say "(AI)".
+ */
+export function completeWith(m: Market, parsed: Parsed, ai: ClaudeFields): Parsed {
+  const f = { ...parsed.fields, cities: [...parsed.fields.cities] };
+  const by = new Set<string>();
+  if (!f.month && ai.month) (f.month = ai.month), by.add('month');
+  if (!f.performer && ai.performer) {
+    const p = performerIn(m, ai.performer);
+    if (p && norm(p.name) === norm(ai.performer)) (f.performer = p), by.add('performer');
+  }
+  if (!f.kind && ai.kind) (f.kind = ai.kind), by.add('kind');
+  if (!f.genre && ai.genre && m.buckets[ai.genre] !== undefined) (f.genre = ai.genre), by.add('genre');
+  for (const name of ai.cities) {
+    const key = norm(name);
+    const hit = m.cities.has(key) ? key : [...m.cities.keys()].find((k) => k.startsWith(key + ' ') || key.startsWith(k + ' '));
+    if (hit && !f.cities.includes(hit) && !(f.performer && hasWord(norm(f.performer.name), hit))) f.cities.push(hit), by.add('cities');
+  }
+  if (!f.nCities && ai.n_cities) (f.nCities = ai.n_cities), by.add('nCities');
+  if (!f.region && !f.cities.length && ai.region) (f.region = ai.region), by.add('region');
+  if (f.cities.length) f.region = null;
+  const { understood, missing } = describe(m, f, by);
+  return { input: buildInput(f), understood, missing, fields: f };
 }
