@@ -3,6 +3,10 @@ import { buildMarket, type Market } from './data/market.js';
 import { startRefresh } from './data/source.js';
 import { cityGeo } from './engine/geo.js';
 import { addDays } from './engine/text.js';
+import { planShow } from './engine/plan.js';
+import { answerText, polish } from './nl/answer.js';
+import { claudeEnabled, claudeReadRequest } from './nl/claude.js';
+import { completeWith, parseRequest } from './nl/parse.js';
 
 let market: Market | null = null;
 let ready: Promise<void> | null = null;
@@ -59,4 +63,23 @@ export function overview(m: Market = getMarket()) {
     buckets: m.buckets,
     claude: Boolean(config.anthropicKey),
   };
+}
+
+/** A free-text question: rules first, Claude fills the gaps, then the plan and its text. */
+export async function ask(q: string) {
+  const m = getMarket();
+  let parsed = parseRequest(m, q, m.today);
+  let note: string | undefined;
+  const ai = await claudeReadRequest(q, m.today, Object.keys(m.buckets));
+  if (ai) parsed = completeWith(m, parsed, ai);
+  else if (claudeEnabled() && !parsed.input) note = 'Claude nu a răspuns la citirea cererii';
+  if (!parsed.input) {
+    const text =
+      (parsed.understood.length ? `Am înțeles: ${parsed.understood.join('; ')}. ` : '') +
+      `Lipsește: ${parsed.missing.join(', ')}. Exemplu: „Direcția 5, septembrie, turneu de 4 orașe” sau „stand-up în Cluj și Iași, aprilie 2027”.`;
+    return { understood: parsed.understood, missing: parsed.missing, result: null, text, textBy: 'reguli' as const, note };
+  }
+  const result = planShow(m, parsed.input);
+  const answer = await polish(answerText(result));
+  return { understood: parsed.understood, missing: [], result, text: answer.text, textBy: answer.by, note: answer.note ?? note };
 }
