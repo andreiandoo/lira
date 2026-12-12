@@ -1,5 +1,5 @@
 import type { Market } from './data/market.js';
-import { requireAdmin } from './auth.js';
+import { requireAdmin, requireUser } from './auth.js';
 import { HttpError, json, readJson, type Req, type Res } from './http.js';
 import { table } from './store.js';
 import { median } from './engine/text.js';
@@ -22,9 +22,116 @@ export function applyVenueOverrides(m: Market): void {
   for (const r of venueCapacity.all()) setCapacity(m, r.venueId, r.capacity, 'mine');
 }
 
+/**
+ * Hall contacts: imported from the tics.ro venue list (file uploaded by an admin)
+ * or typed by an admin. Shown only to signed-in users.
+ */
+export interface VenueContact {
+  id: string;
+  venueId: number;
+  person: string | null;
+  phone: string | null;
+  email: string | null;
+  website: string | null;
+  facebook: string | null;
+  instagram: string | null;
+  source: 'import' | 'admin';
+  by: string;
+  at: string;
+}
+export const venueContacts = table<VenueContact>('venue_contacts', 20000, 'refuse');
+
+const clip = (v: unknown, max: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
+const cleanUrl = (v: unknown) => {
+  const s = clip(v, 300);
+  if (!s) return null;
+  const u = /^https?:\/\//i.test(s) ? s : 'https://' + s;
+  try {
+    const p = new URL(u);
+    return p.protocol === 'https:' || p.protocol === 'http:' ? p.href : null;
+  } catch {
+    return null;
+  }
+};
+const cleanEmail = (v: unknown) => {
+  const s = clip(v, 200)?.toLowerCase() ?? null;
+  return s && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s) ? s : null;
+};
+const cleanPhone = (v: unknown) => {
+  const s = clip(v, 40);
+  return s && /^[+\d][\d\s().\-/]{5,}$/.test(s) ? s : null;
+};
+function cleanContact(b: Record<string, unknown>) {
+  return {
+    person: clip(b.person, 120),
+    phone: cleanPhone(b.phone),
+    email: cleanEmail(b.email),
+    website: cleanUrl(b.website),
+    facebook: cleanUrl(b.facebook),
+    instagram: cleanUrl(b.instagram),
+  };
+}
+const hasAny = (c: ReturnType<typeof cleanContact>) => Object.values(c).some((v) => v !== null);
+export const contactOf = (venueId: number) => {
+  const c = venueContacts.find((r) => r.venueId === venueId);
+  return c ? { person: c.person, phone: c.phone, email: c.email, website: c.website, facebook: c.facebook, instagram: c.instagram } : null;
+};
+
 export async function adminApi(req: Req, res: Res, path: string, m: Market): Promise<boolean> {
   const M = req.method || 'GET';
   let x: RegExpMatchArray | null;
+
+  // Contacts of the halls in a tour (any signed-in user).
+  if (M === 'GET' && path === '/api/venues/contacts') {
+    requireUser(req);
+    const ids = String(new URL(req.url || '/', 'http://l').searchParams.get('ids') ?? '').split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 40);
+    const all = venueContacts.all();
+    const out: Record<number, ReturnType<typeof contactOf>> = {};
+    for (const id of ids) {
+      const c = all.find((r) => r.venueId === id);
+      if (c) out[id] = { person: c.person, phone: c.phone, email: c.email, website: c.website, facebook: c.facebook, instagram: c.instagram };
+    }
+    json(res, 200, out);
+    return true;
+  }
+
+  if (M === 'POST' && (x = path.match(/^\/api\/venues\/(\d{1,9})\/contact$/))) {
+    const me = requireAdmin(req);
+    const venueId = Number(x[1]);
+    if (!m.venues.has(venueId)) throw new HttpError(404, 'Sală necunoscută.');
+    const c = cleanContact(await readJson(req));
+    venueContacts.remove((r) => r.venueId === venueId);
+    if (hasAny(c)) venueContacts.insert({ id: String(venueId), venueId, ...c, source: 'admin', by: me.email, at: new Date().toISOString() });
+    json(res, 200, { id: venueId, contact: contactOf(venueId) });
+    return true;
+  }
+
+  // Bulk import: [{id, phone, email, website, facebook, instagram}] with tics.ro venue ids.
+  // A contact an admin typed by hand is never overwritten by an import.
+  if (M === 'POST' && path === '/api/venues/contacts/import') {
+    const me = requireAdmin(req);
+    const b = await readJson<{ rows?: unknown }>(req, 4 * 1024 * 1024);
+    if (!Array.isArray(b.rows)) throw new HttpError(400, 'Trimite lista de săli (rows).');
+    const now = new Date().toISOString();
+    const manual = new Set(venueContacts.filter((r) => r.source === 'admin').map((r) => r.venueId));
+    const fresh: VenueContact[] = [];
+    let unknown = 0;
+    let empty = 0;
+    for (const raw of b.rows.slice(0, 20000)) {
+      const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+      const venueId = Number(r.id ?? r.venue_id);
+      if (!Number.isInteger(venueId) || !m.venues.has(venueId)) { unknown++; continue; }
+      if (manual.has(venueId)) continue;
+      const c = cleanContact(r);
+      if (!hasAny(c)) { empty++; continue; }
+      fresh.push({ id: String(venueId), venueId, ...c, source: 'import', by: me.email, at: now });
+    }
+    const ids = new Set(fresh.map((f) => f.venueId));
+    venueContacts.remove((r) => r.source === 'import' && ids.has(r.venueId));
+    venueContacts.insertMany(fresh);
+    json(res, 200, { imported: fresh.length, keptManual: manual.size, unknown, empty, total: venueContacts.all().length });
+    return true;
+  }
 
   if (M === 'GET' && path === '/api/resources') {
     requireAdmin(req);
@@ -41,6 +148,7 @@ export async function adminApi(req: Req, res: Res, path: string, m: Market): Pro
       per.set(s.venue.id, [...(per.get(s.venue.id) ?? []), s]);
     }
     const mine = new Set(venueCapacity.all().map((r) => r.venueId));
+    const contacts = new Map(venueContacts.all().map((c) => [c.venueId, c]));
     const rows = [...per].sort((a, b) => b[1].length - a[1].length).slice(0, 80).map(([id, shows]) => {
       const v = m.venues.get(id)!;
       // What the stock says: the largest seat count seen for one show here.
@@ -57,6 +165,7 @@ export async function adminApi(req: Req, res: Res, path: string, m: Market): Pro
         mine: mine.has(id),
         lat: v.lat,
         lng: v.lng,
+        contact: contacts.has(id) ? (({ person, phone, email, website, facebook, instagram, source }) => ({ person, phone, email, website, facebook, instagram, source }))(contacts.get(id)!) : null,
         stock: est.length ? { events: est.length, min: Math.min(...est), median: Math.round(median(est)!), max, maxEvent: maxShow ? `${maxShow.title} (${maxShow.day})` : '' } : null,
       };
     });

@@ -32,13 +32,13 @@ export class HttpError extends Error {
   }
 }
 
-/** Reads a JSON body (max 64 KB). */
-export async function readJson<T = Record<string, unknown>>(req: Req): Promise<T> {
+/** Reads a JSON body (max 64 KB unless a route allows more). */
+export async function readJson<T = Record<string, unknown>>(req: Req, maxBytes = 64 * 1024): Promise<T> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const c of req) {
     size += (c as Buffer).length;
-    if (size > 64 * 1024) throw new HttpError(413, 'Cererea e prea mare.');
+    if (size > maxBytes) throw new HttpError(413, 'Cererea e prea mare.');
     chunks.push(c as Buffer);
   }
   if (!size) return {} as T;

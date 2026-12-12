@@ -69,6 +69,7 @@ export interface Table<T extends { id: string }> {
   find(pred: (r: T) => boolean): T | undefined;
   filter(pred: (r: T) => boolean): T[];
   insert(row: T): T;
+  insertMany(rows: T[]): number;
   update(id: string, patch: Partial<T>): T | undefined;
   updateWhere(pred: (r: T) => boolean, patch: (r: T) => Partial<T>): number;
   remove(pred: (r: T) => boolean): number;
@@ -86,6 +87,12 @@ export function table<T extends { id: string }>(name: string, cap: number, whenF
       rows.push(row);
       writeTable(name, rows.slice(-cap));
       return row;
+    },
+    insertMany(add) {
+      const rows = readTable<T>(name);
+      if (whenFull === 'refuse' && rows.length + add.length > cap) throw new HttpError(507, 'Tabelul e plin.');
+      if (add.length) writeTable(name, [...rows, ...add].slice(-cap));
+      return add.length;
     },
     update(id, patch) {
       const rows = readTable<T>(name);

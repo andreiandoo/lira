@@ -19,6 +19,7 @@ import { homeData, renderHome } from './home.js';
 import { accountApi, recordAsk } from './accountApi.js';
 import { marketAccountApi, scanAllAlerts } from './marketApi.js';
 import { adminApi, applyVenueOverrides } from './adminApi.js';
+import { toursApi } from './toursApi.js';
 
 const PUBLIC = resolve('public');
 const started = new Date().toISOString();
@@ -54,6 +55,7 @@ async function api(req: Req, res: Res, path: string, url: URL): Promise<void> {
   // A cross-site form cannot send JSON without a preflight: every POST must declare JSON.
   if (M === 'POST' && !String(req.headers['content-type'] ?? '').includes('application/json')) throw new HttpError(415, 'Trimite JSON.');
   if (await accountApi(req, res, path)) return;
+  if (await toursApi(req, res, path)) return;
   const market = getMarketOr503();
   if (await marketAccountApi(req, res, path, url, market)) return;
   if (await adminApi(req, res, path, market)) return;
