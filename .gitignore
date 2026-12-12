@@ -1,0 +1,17 @@
+# secrets: never committed (public repo)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# market data lives outside the repo (DATA_DIR)
+data/
+*.ndjson
+*.ndjson.gz
+*.gz
+*.csv
+
+node_modules/
+dist/
+.DS_Store
