@@ -67,7 +67,7 @@ export interface ShowTaxChoice {
 export function showTaxFor(city: string, own: number | null | undefined, fallbackPct: number, table: Map<string, TownTax> = load()): ShowTaxChoice {
   if (own != null && own >= 0) return { pct: own, source: 'pus de tine' };
   const hit = table.get(townKey(city));
-  if (hit) return { pct: hit.pct, source: `primăria ${hit.town}, din registrul taxelor locale` };
+  if (hit) return { pct: hit.pct, source: `primăria ${city}, din registrul taxelor locale` };
   const known = KNOWN[townKey(city)];
   if (known !== undefined) return { pct: known, source: `cota cunoscută pentru ${city}` };
   return { pct: fallbackPct, source: 'cota implicită din setări' };
