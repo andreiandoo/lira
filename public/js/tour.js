@@ -13,7 +13,18 @@
     money: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>',
     tax: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 3h9l3 3v15H6zM9 9h6M9 13h6M9 17h3"/></svg>',
     cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+    order: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h11M4 12h7M4 17h11M17 4v16M14 17l3 3 3-3"/></svg>',
+    pdf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+    link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+    phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
+    mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',
+    web: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg>',
+    user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>',
   };
+  const WDL = ['duminică', 'luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă'];
+  const wdLong = (d) => { const [y, m, dd] = d.split('-').map(Number); return WDL[new Date(Date.UTC(y, m - 1, dd)).getUTCDay()]; };
   const COST = [
     ['fuel', 'Combustibil', '#2f6bff'],
     ['accommodation', 'Cazare', '#7c5cff'],
@@ -34,7 +45,10 @@
 
   const save = () => { try { const { result, ...rest } = T; localStorage.setItem(KEY, JSON.stringify(rest)); } catch { /* storage off */ } };
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
-  const blank = () => ({ name: 'Turneul meu', performer: null, performerName: null, kind: 'concert', genre: null, start: null, stops: [], settings: {}, suggestions: [] });
+  const blank = () => ({ name: 'Turneul meu', performer: null, performerName: null, kind: 'concert', genre: null, start: null, stops: [], settings: {}, suggestions: [], savedId: null, savedSig: null, foreign: false });
+  /** What a save stores; when it equals savedSig the tour has no unsaved changes. */
+  const sig = () => JSON.stringify([T.name, body()]);
+  const isSaved = () => !!T.savedId && T.savedSig === sig();
 
   async function loadCities() {
     try { CITIES = await api('/api/tour/cities'); } catch { CITIES = []; }
@@ -113,11 +127,14 @@
           <label class="tprice">Bilet <input type="number" id="tprice" min="0" max="10000" step="5" value="${T.settings.ticketPrice ?? ''}" placeholder="${nf(r.price.value)}"> lei <small>${T.settings.ticketPrice ? 'ales de tine' : esc(r.price.source)}</small></label>
         </div>
         <div class="tactions">
-          <button type="button" class="btn" id="treorder" data-tip="Reordonează orașele ca să conduceți cât mai puțin">Ordine mai bună</button>
-          <button type="button" class="btn" id="tpdf"><span>Salvează </span>PDF</button>
-          <button type="button" class="btn" id="tnew">Turneu nou</button>
+          <button type="button" class="btn" id="treorder" data-tip="Reordonează orașele ca să conduceți cât mai puțin">${ICON.order}<span>Ordine mai bună</span></button>
+          <button type="button" class="btn" id="tpdf" data-tip="Tot turneul, pe hârtie sau PDF">${ICON.pdf}<span>PDF</span></button>
+          <button type="button" class="btn" id="tshare" data-tip="Un link pe care îl poți trimite echipei">${ICON.link}<span>Trimite</span></button>
+          <button type="button" class="btn save${isSaved() ? ' done' : ''}" id="tsave">${ICON.check}<span>${isSaved() ? 'Salvat' : T.savedId ? 'Salvează modificările' : 'Salvează'}</span></button>
+          <button type="button" class="btn ghost" id="tnew" data-tip="Începe un turneu gol">${ICON.plus}<span>Nou</span></button>
         </div>
       </div>
+      ${T.foreign ? '<p class="tforeign">Turneu primit prin link. Poți schimba orice; ca să-l păstrezi, salvează-l în contul tău.</p>' : ''}
       <div class="tkpis">
         <div><small>Show-uri</small><b>${t.shows}</b><em>${t.days} ${t.days === 1 ? 'zi' : 'zile'} pe drum</em></div>
         <div><small>Drum</small><b>${nf(t.km)}<i>km</i></b><em>${dec(t.driveHours)} ore la volan</em></div>
@@ -144,7 +161,38 @@
       </div>`;
     wire(r);
     drawMap(r);
+    contacts();
   }
+
+  /* ---------- hall contacts (signed-in users) ---------- */
+  const contactCache = {};
+  async function contacts() {
+    const boxes = $$('.scontact', view);
+    if (!boxes.length) return;
+    if (!window.Account?.user) {
+      for (const b of boxes) b.innerHTML = `<button type="button" class="sclock" data-login>${ICON.phone}Contactul sălii: intră în cont</button>`;
+      return;
+    }
+    const ids = [...new Set(boxes.map((b) => b.dataset.vc))].filter((id) => !(id in contactCache));
+    if (ids.length) {
+      try { Object.assign(contactCache, Object.fromEntries(ids.map((id) => [id, null])), await api('/api/venues/contacts?ids=' + ids.join(','))); } catch { /* leave the search link */ }
+    }
+    const short = (u) => u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+    for (const b of boxes) {
+      const c = contactCache[b.dataset.vc];
+      const search = `<a href="https://www.google.com/search?q=${encodeURIComponent(b.dataset.vq + ' contact')}" target="_blank" rel="noopener">${ICON.web}Caută contactul</a>`;
+      if (!c) { b.innerHTML = `<span class="scnone">Nu avem încă contactul sălii.</span>${search}`; continue; }
+      b.innerHTML = [
+        c.person ? `<span>${ICON.user}${esc(c.person)}</span>` : '',
+        c.phone ? `<a href="tel:${esc(c.phone.replace(/[^\d+]/g, ''))}">${ICON.phone}${esc(c.phone)}</a>` : '',
+        c.email ? `<a href="mailto:${esc(c.email)}">${ICON.mail}${esc(c.email)}</a>` : '',
+        c.website ? `<a href="${esc(c.website)}" target="_blank" rel="noopener">${ICON.web}${esc(short(c.website))}</a>` : '',
+        c.facebook ? `<a href="${esc(c.facebook)}" target="_blank" rel="noopener">Facebook</a>` : '',
+        c.instagram ? `<a href="${esc(c.instagram)}" target="_blank" rel="noopener">Instagram</a>` : '',
+      ].join('') || search;
+    }
+  }
+  addEventListener('DOMContentLoaded', () => window.Account?.onChange(() => { if (T?.result && window.LR.current() === 'tour') { contacts(); saveBtn(); } }));
 
   function renderEmpty() {
     view.innerHTML = `
@@ -199,11 +247,12 @@
         <div class="scard">
           <div class="shead">
             <div><div class="city">${esc(s.city)}</div>
-              <div class="sdate"><input type="date" data-f="day" value="${s.day}" aria-label="Data în ${esc(s.city)}"><span>${dayShort(s.day)}</span><span class="dsrc${s.dateSource === 'ales de tine' ? ' mine' : ''}">${s.dateSource}</span></div></div>
-            <div class="sprofit"><b class="${s.profit < 0 ? 'neg' : ''}">${lei(s.profit)}</b><small>${s.margin === null ? '' : `marjă ${s.margin}%`}</small></div>
+              <div class="sdate"><input type="date" data-f="day" value="${s.day}" aria-label="Data în ${esc(s.city)}"><span class="dpill${s.dateSource === 'ales de tine' ? ' mine' : ''}${s.competition.length ? ' busy' : ''}">${s.day ? wdLong(s.day) : ''}, ${s.competition.length ? 'cu concurență' : s.dateSource === 'ales de tine' ? 'aleasă de tine' : 'liberă'}</span></div></div>
+            <div class="sprofit" data-tip="${s.margin === null ? '' : `marjă ${s.margin}%`}"><b class="${s.profit < 0 ? 'neg' : ''}">${s.profit > 0 ? '+' : ''}${lei(s.profit)}</b><small>${s.profit < 0 ? 'pierzi aici' : 'îți rămân aici'}</small></div>
             <button type="button" class="sdel" data-del aria-label="Scoate ${esc(s.city)} din turneu">${ICON.del}</button>
           </div>
           <div class="svenue"><select data-venue aria-label="Sala din ${esc(s.city)}">${venueOpt}<option value="" disabled>se încarcă sălile…</option></select></div>
+          ${s.venue.id ? `<div class="scontact" data-vc="${s.venue.id}" data-vq="${esc(`${s.venue.name} ${s.city}`)}"></div>` : ''}
           <div class="fillbar" data-tip="ocupare estimată ${pc(s.fill)}${s.breakEvenPct !== null ? `, pragul de rentabilitate la ${pc(s.breakEvenPct)}` : ''}"><i style="width:${Math.min(100, Math.round(s.fill * 100))}%"></i>${s.breakEvenPct !== null && s.breakEvenPct <= 1 ? `<span class="be" style="left:${Math.round(s.breakEvenPct * 100)}%"></span>` : ''}</div>
           <div class="smeta">
             <span><b>${nf(s.tickets)}</b> bilete${cap ? ` din ${nf(cap)}` : ''} (${pc(s.fill)})${s.ticketsSource === 'ales de tine' ? ', puse de tine' : ''}</span>
@@ -356,7 +405,7 @@
   const numOrUndef = (v) => (v === '' || v === null ? undefined : Number(v));
 
   function wire(r) {
-    $('#tname').onchange = (e) => { T.name = e.target.value.trim() || 'Turneul meu'; save(); };
+    $('#tname').onchange = (e) => { T.name = e.target.value.trim() || 'Turneul meu'; save(); saveBtn(); };
     $('#tprice').onchange = (e) => { T.settings.ticketPrice = e.target.value === '' ? null : Number(e.target.value); recompute(); };
     $('#treorder').onclick = () => {
       T.preserveOrder = false;
@@ -364,7 +413,9 @@
       recompute();
     };
     $('#tpdf').onclick = () => { for (const p of $$('.tpanel')) p.hidden = false; print(); setTab(tab); };
-    $('#tnew').onclick = () => { T = blank(); save(); render(); };
+    $('#tnew').onclick = () => { T = blank(); save(); window.LR.setRoute('tour', false); render(); };
+    $('#tsave').onclick = () => saveTour();
+    $('#tshare').onclick = () => shareTour();
     $('.ttabs').onclick = (e) => { const b = e.target.closest('[data-tt]'); if (b) setTab(b.dataset.tt); };
 
     const list = $('.stoplist');
@@ -474,6 +525,83 @@
     toast(`Am scos ${gone.city}.`, 'Anulează', () => { T.stops.splice(i, 0, gone); recompute(); });
   }
 
+  /* ---------- saved tours ---------- */
+  function saveBtn() {
+    const b = $('#tsave');
+    if (!b) return;
+    const ok = isSaved();
+    b.classList.toggle('done', ok);
+    b.querySelector('span').textContent = ok ? 'Salvat' : T.savedId ? 'Salvează modificările' : 'Salvează';
+  }
+  function summary() {
+    const r = T.result;
+    if (!r) return {};
+    const days = r.stops.map((s) => s.day).filter(Boolean).sort();
+    return { shows: r.totals.shows, km: r.totals.km, tickets: r.totals.tickets, profit: r.totals.profit, first: days[0] || null, last: days.at(-1) || null };
+  }
+  /** Saves to the account (asks to sign in first). Resolves to the saved id, or null. */
+  async function saveTour(quiet) {
+    if (!T?.stops.length) return null;
+    if (!window.Account?.user) {
+      window.Account.openLogin(() => saveTour(quiet));
+      return null;
+    }
+    const b = $('#tsave');
+    if (b) b.disabled = true;
+    try {
+      const r = await api('/api/tours', { id: T.savedId || undefined, name: T.name, performerName: T.result?.performer?.name || T.performerName, tour: body(), suggestions: T.suggestions, summary: summary() });
+      T.savedId = r.id;
+      T.savedSig = sig();
+      T.foreign = false;
+      save();
+      window.LR.setRoute('tour', true, r.id);
+      if (!quiet) toast('Turneul e salvat în contul tău.', 'Turneele mele', () => showView('tours'));
+      $('.tforeign')?.remove();
+      return r.id;
+    } catch (e) {
+      toast(e.message);
+      return null;
+    } finally {
+      if (b) b.disabled = false;
+      saveBtn();
+    }
+  }
+  async function shareTour() {
+    if (!window.Account?.user) return window.Account.openLogin(shareTour);
+    const id = isSaved() ? T.savedId : await saveTour(true);
+    if (!id) return;
+    try {
+      await api(`/api/tours/${encodeURIComponent(id)}/share`, { shared: true });
+      const link = `${location.origin}/app/turneu/${id}`;
+      let copied = false;
+      try { await navigator.clipboard.writeText(link); copied = true; } catch { /* no clipboard: show the link */ }
+      toast(copied ? 'Link copiat. Oricine îl are vede turneul (fără să-l poată schimba la tine).' : link);
+    } catch (e) { toast(e.message); }
+  }
+  async function openSaved(id) {
+    view.innerHTML = SK.tour();
+    try {
+      const s = await api('/api/tours/' + encodeURIComponent(id));
+      T = {
+        ...blank(),
+        ...s.input,
+        name: s.name,
+        performerName: s.performerName,
+        suggestions: s.suggestions || [],
+        settings: s.input.settings || {},
+        savedId: s.mine ? s.id : null,
+        foreign: !s.mine,
+        result: null,
+      };
+      tab = 'route';
+      await recompute();
+      if (s.mine) { T.savedSig = sig(); save(); saveBtn(); }
+    } catch (e) {
+      view.innerHTML = `<div class="tempty"><h2>Turneul nu se poate deschide</h2><p>${esc(e.message)}</p><p><a href="/app/turneu" data-go="tour">Deschide turneul tău</a></p></div>`;
+      $('[data-go]', view).onclick = (ev) => { ev.preventDefault(); window.LR.setRoute('tour', false); T = load() || blank(); render(); };
+    }
+  }
+
   let toastEl = null;
   function toast(msg, action, fn) {
     toastEl?.remove();
@@ -493,7 +621,7 @@
     const el = $('#tourmap');
     if (!window.L) { el.innerHTML = '<p class="muted" style="padding:16px">Harta are nevoie de internet.</p>'; return; }
     map = L.map(el, { scrollWheelZoom: false });
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>', maxZoom: 13, className: 'tiles' }).addTo(map);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>', maxZoom: 13, className: 'tiles color' }).addTo(map);
     const css = getComputedStyle(document.documentElement);
     const blue = css.getPropertyValue('--blue').trim();
     const ink = css.getPropertyValue('--ink').trim();
@@ -508,9 +636,8 @@
       const lng = s.venue.lng ?? s.lng;
       if (lat === null) return;
       const mk = L.marker([lat, lng], { icon: L.divIcon({ className: 'tpin', html: `<span>${i + 1}</span>`, iconSize: [30, 30], iconAnchor: [15, 15] }) })
-        .bindTooltip(`${s.city}, ${dayShort(s.day)}: ${nf(s.tickets)} bilete, ${lei(s.profit)}`)
-        .addTo(map);
-      mk.on('click', () => {
+        .bindTooltip(`${esc(s.city)} | ${dayShort(s.day)}`, { permanent: true, direction: 'right', offset: [14, 0], className: 'stop-label tlabel' })
+        .addTo(map);      mk.on('click', () => {
         const li = $(`.stop[data-i="${i}"]`);
         if (!li) return;
         setTab('route');
@@ -531,12 +658,18 @@
     for (const li of $$('.stop')) li.classList.toggle('hl', li.dataset.i === i);
   }
 
-  views.tour = () => {
+  views.tour = (param) => {
+    if (param && /^[A-Za-z0-9_-]{6,20}$/.test(param)) {
+      if (T?.savedId === param && T.result) render();
+      else openSaved(param);
+      return;
+    }
     if (!T) T = load() || blank();
+    if (T.savedId) window.LR.setRoute('tour', true, T.savedId);
     if (T.stops.length && !T.result) recompute();
     else render();
     setTimeout(() => map?.invalidateSize(), 50);
   };
 
-  window.Tour = { openFromPlan, loadCities, addCity, get state() { return T; } };
+  window.Tour = { openFromPlan, loadCities, addCity, saveTour, get state() { return T; } };
 })();

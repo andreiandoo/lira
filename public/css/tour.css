@@ -262,3 +262,50 @@ details.pr-card summary { cursor: pointer; }
 .demo .btn.primary { background: var(--neon); border-color: var(--neon); color: #03140c; }
 .demo .dwait { font-size: 13px; color: #8b93a3; }
 @media (max-width: 700px) { .demo { right: 16px; bottom: 16px; } }
+
+/* ---------- header actions, save state, shared tours ---------- */
+.tactions .btn { display: inline-flex; align-items: center; gap: 7px; }
+.tactions .btn svg { width: 15px; height: 15px; flex: none; }
+.tour-head .btn.save { background: #0a6f50; border-color: #0a6f50; color: #fff; }
+.tour-head .btn.save:hover { background: #0c8560; border-color: #0c8560; }
+.tour-head .btn.save.done { background: rgba(61, 220, 151, .12); border-color: rgba(61, 220, 151, .45); color: var(--neon); }
+.tour-head .btn.ghost { border-color: transparent; color: #8b93a3; }
+.tour-head .btn:disabled { opacity: .6; cursor: progress; }
+.tforeign { margin: -8px 0 16px; background: var(--blue-soft); color: var(--ink); border-radius: 14px; padding: 12px 14px; font-size: 14px; }
+.dpill { font: 600 12px var(--body); padding: 3px 10px; border-radius: 999px; background: #e3f6ec; color: #0a6f50; }
+.dpill.mine { background: var(--paper-2); color: var(--ink-2); }
+.dpill.busy { background: var(--amber-soft); color: #7c4a03; }
+.sprofit[data-tip=""] { pointer-events: none; }
+.tiles.color { filter: saturate(.8) contrast(.96) brightness(1.02); }
+.leaflet-tooltip.tlabel { background: #0a6f50; font-size: 12px; padding: 3px 8px; box-shadow: 0 4px 10px -4px rgba(0, 0, 0, .35); }
+.tpin span { background: #0a6f50; }
+
+/* ---------- Turneele mele ---------- */
+.trlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+.trcard { background: #fff; border: 1px solid var(--line); border-radius: 20px; display: flex; flex-direction: column; overflow: hidden; transition: border-color .2s, box-shadow .2s, transform .2s; }
+.trcard:hover { border-color: #d3cfc4; box-shadow: 0 14px 34px -22px rgba(20, 24, 33, .45); transform: translateY(-1px); }
+.trmain { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 10px; padding: 18px 18px 14px; }
+.trmain:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; border-radius: 20px; }
+.trtop { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.trtop b { font: 800 20px/1.2 var(--display); letter-spacing: -.02em; color: var(--ink); }
+.trshared { font: 600 11px var(--body); font-style: normal; color: #0a6f50; background: #e3f6ec; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+.trsub { font-size: 13px; color: var(--ink-3); }
+.trroute { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font: 600 13px var(--body); color: var(--ink-2); }
+.trroute i { font-style: normal; width: 18px; height: 18px; border-radius: 50%; background: #0a6f50; color: #fff; font: 700 10px var(--body); display: inline-grid; place-items: center; margin-right: 4px; }
+.trroute s { width: 14px; border-top: 2px dashed #cfcabf; text-decoration: none; }
+.trnums { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-3); }
+.trnums b { display: block; font: 800 17px var(--display); color: var(--ink); font-variant-numeric: tabular-nums; }
+.trnums .pos b { color: #0a6f50; }
+.trnums .neg b { color: var(--pink); }
+.tracts { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 18px 16px; }
+.trlink { flex-basis: 100%; color: var(--ink-3); }
+.trlink code { font-size: 11px; word-break: break-all; }
+
+/* hall contact line in a stop card */
+.scontact { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 10px; font-size: 13px; }
+.scontact a, .scontact span, .sclock { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); color: var(--ink-2); text-decoration: none; max-width: 100%; overflow-wrap: anywhere; }
+.scontact a:hover { border-color: #0a6f50; color: #0a6f50; }
+.scontact svg, .sclock svg { width: 14px; height: 14px; flex: none; }
+.scontact .scnone { background: none; border: 0; padding-left: 0; color: var(--ink-3); }
+.sclock { font: 600 12px var(--body); cursor: pointer; }
+.sclock:hover { border-color: #0a6f50; color: #0a6f50; }

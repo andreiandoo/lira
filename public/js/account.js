@@ -57,6 +57,7 @@
     menu.className = 'acctmenu';
     menu.setAttribute('role', 'menu');
     menu.innerHTML = `<div class="amh"><b>${esc(u.name || u.email)}</b><small>${esc(u.email)}${admin ? ' · administrator' : ''}</small></div>`
+      + '<button type="button" role="menuitem" data-act="v:tours">Turneele mele</button>'
       + '<button type="button" role="menuitem" data-act="v:roster">Artiștii mei</button>'
       + '<button type="button" role="menuitem" data-act="history">Istoric</button>'
       + '<button type="button" role="menuitem" data-act="password">Schimbă parola</button>'

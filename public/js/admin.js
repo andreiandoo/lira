@@ -7,14 +7,18 @@
   const SRC = { mine: ['pusă de tine', 'g'], manual: ['din fișa tics.ro', 'b'], seatmap: ['din harta de locuri', 'b'], 'hartă locuri': ['din harta de locuri', 'b'], stock: ['estimată din bilete', ''], 'estimat din stoc': ['estimată din bilete', ''] };
 
   /* ---------- Capacitatea sălilor ---------- */
-  A.screen('venues', 'sali', 'Capacitatea sălilor', 'admin', async (el) => {
-    el.innerHTML = '<div class="vhead"><span class="kick">Administrare</span><h1>Capacitatea sălilor</h1><p>Unde știi câte locuri are sala, scrie aici. LiRa folosește cifra ta peste tot.</p></div>' + SK.tiles(3) + SK.cards(4);
+  const CF = [['person', 'Persoană de contact', 'text'], ['phone', 'Telefon', 'tel'], ['email', 'Email', 'email'], ['website', 'Site', 'url'], ['facebook', 'Facebook', 'url'], ['instagram', 'Instagram', 'url']];
+  const contactLine = (c) => (c ? [c.person, c.phone, c.email, c.website && c.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')].filter(Boolean).map(esc).join(' · ') : '');
+  A.screen('venues', 'sali', 'Săli: capacitate și contacte', 'admin', async (el) => {
+    el.innerHTML = '<div class="vhead"><span class="kick">Administrare</span><h1>Săli: capacitate și contacte</h1><p>Unde știi câte locuri are sala sau cum dai de ea, scrie aici. LiRa folosește cifra ta peste tot, iar contactele le văd utilizatorii cu cont, în Turneu.</p></div>' + SK.tiles(3) + SK.cards(4);
     let rows;
     try { rows = await api('/api/venues/review'); } catch (x) { el.lastElementChild.outerHTML = notice(x.message); return; }
     const head = el.querySelector('.vhead').outerHTML;
     const map = (v) => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(v.lat && v.lng ? `${v.lat},${v.lng}` : `${v.name}, ${v.city || ''}, România`);
     el.innerHTML = head + `
-      <div class="hsum"><div><b>${nf(rows.length)}</b> săli cu concerte</div><div><b>${nf(rows.filter((v) => v.capacity).length)}</b> cu capacitate știută</div><div><b>${nf(rows.filter((v) => v.mine).length)}</b> puse de tine aici</div></div>
+      <div class="hsum four"><div><b>${nf(rows.length)}</b> săli cu concerte</div><div><b>${nf(rows.filter((v) => v.capacity).length)}</b> cu capacitate știută</div><div><b>${nf(rows.filter((v) => v.mine).length)}</b> capacități puse de tine</div><div><b>${nf(rows.filter((v) => v.contact).length)}</b> cu contact</div></div>
+      <div class="block cimport"><h2>Importă contactele sălilor</h2><p class="lead">Un fișier JSON cu sălile din tics.ro: o listă de obiecte <code>{id, phone, email, website, facebook, instagram}</code>, cu id-ul sălii din tics.ro. Contactele scrise de mână aici nu sunt suprascrise.</p>
+        <label class="btn primary cfile">Alege fișierul JSON<input type="file" id="cfile" accept=".json,application/json" hidden></label><span id="cres" class="muted small" role="status"></span></div>
       <div class="vfilter"><input id="vq" placeholder="Caută o sală sau un oraș" aria-label="Caută o sală" autocomplete="off"><label class="cmpck"><input type="checkbox" id="vmiss"> Doar fără capacitate</label></div>
       <div class="vlist">${rows.map((v) => {
         const src = SRC[v.source] || (v.source ? [v.source, ''] : null);
@@ -24,6 +28,8 @@
             ${v.stock ? `<small class="vst">Din bilete: ~${nf(v.stock.median)} locuri (mediană pe ${nf(v.stock.events)} ${v.stock.events === 1 ? 'concert' : 'concerte'})</small>` : ''}</div>
           <div class="vc"><small>Acum</small><b>${v.capacity ? nf(v.capacity) + ' locuri' : 'necunoscută'}</b>${src ? `<span class="vsrc ${src[1]}">${esc(src[0])}</span>` : ''}</div>
           <label class="vin"><span>Locuri reale</span><input type="number" min="10" max="100000" placeholder="ex: 600" aria-label="Capacitatea pentru ${esc(v.name)}" data-vid="${v.id}" value="${v.mine && v.capacity ? v.capacity : ''}"><em class="vok" hidden>Salvat</em></label>
+          <div class="vcon"><span class="vcl">${v.contact ? `<b>Contact${v.contact.source === 'import' ? ' (import)' : ''}:</b> ${contactLine(v.contact)}` : '<span class="muted">Fără contact</span>'}</span><button type="button" class="btn" data-cedit="${v.id}">${v.contact ? 'Schimbă contactul' : 'Adaugă contact'}</button>
+            <form class="cform" data-cform="${v.id}" hidden>${CF.map(([k, l, t]) => `<label>${l}<input name="${k}" type="${t === 'url' ? 'text' : t}" maxlength="300" value="${esc(v.contact?.[k] || '')}"></label>`).join('')}<div class="cbtns"><button type="submit" class="btn primary">Salvează contactul</button><button type="button" class="btn" data-ccancel>Renunță</button></div></form></div>
         </article>`;
       }).join('')}</div>`;
     const filter = () => {
@@ -33,6 +39,39 @@
     };
     $('#vq', el).oninput = filter;
     $('#vmiss', el).onchange = filter;
+    el.addEventListener('click', (e) => {
+      const ed = e.target.closest('[data-cedit]');
+      if (ed) { const f = el.querySelector(`[data-cform="${ed.dataset.cedit}"]`); f.hidden = !f.hidden; if (!f.hidden) f.elements[0].focus(); return; }
+      const cc = e.target.closest('[data-ccancel]');
+      if (cc) cc.closest('form').hidden = true;
+    });
+    el.addEventListener('submit', async (e) => {
+      const f = e.target.closest('[data-cform]');
+      if (!f) return;
+      e.preventDefault();
+      const body = Object.fromEntries(CF.map(([k]) => [k, f.elements[k].value.trim()]));
+      try {
+        const r = await api(`/api/venues/${f.dataset.cform}/contact`, body);
+        const row = rows.find((v) => v.id === Number(f.dataset.cform));
+        row.contact = r.contact ? { ...r.contact, source: 'admin' } : null;
+        f.hidden = true;
+        f.parentElement.querySelector('.vcl').innerHTML = r.contact ? `<b>Contact:</b> ${contactLine(r.contact)}` : '<span class="muted">Fără contact</span>';
+      } catch (x) { alert(x.message); }
+    });
+    $('#cfile', el).onchange = async (e) => {
+      const file = e.target.files[0];
+      const out = $('#cres', el);
+      if (!file) return;
+      out.textContent = 'Citesc fișierul…';
+      try {
+        const data = JSON.parse(await file.text());
+        const list = Array.isArray(data) ? data : data.rows || data.data;
+        if (!Array.isArray(list)) throw new Error('Fișierul nu conține o listă de săli.');
+        const r = await api('/api/venues/contacts/import', { rows: list });
+        out.textContent = `Gata: ${nf(r.imported)} săli cu contact importate, ${nf(r.unknown)} necunoscute în LiRa, ${nf(r.empty)} fără date. Contacte în total: ${nf(r.total)}. Reîncarcă pagina ca să le vezi.`;
+      } catch (x) { out.textContent = 'Nu a mers: ' + x.message; }
+      e.target.value = '';
+    };
     el.addEventListener('change', async (e) => {
       const inp = e.target.closest('[data-vid]');
       if (!inp) return;
@@ -66,6 +105,6 @@
         <div class="tscroll"><table class="ptab"><thead><tr><th>Pachet</th><th>Versiune</th><th>Licență</th><th>Folosit</th></tr></thead><tbody>${r.npm.map((p) => `<tr><td>${p.direct ? `<b>${esc(p.name)}</b>` : esc(p.name)}</td><td class="mono">${esc(p.version)}</td><td>${esc(p.license)}</td><td>${p.dev ? 'la dezvoltare' : 'în aplicație'}${p.direct ? ', direct' : ''}</td></tr>`).join('')}</tbody></table></div></div>`;
   });
 
-  A.addAdminItem('venues', 'Capacitatea sălilor');
+  A.addAdminItem('venues', 'Săli: capacitate și contacte');
   A.addAdminItem('res', 'Resurse și licențe');
 })();
