@@ -1,0 +1,22 @@
+{
+  "name": "lira",
+  "version": "0.1.0",
+  "private": true,
+  "description": "LiRa: AI-assisted tour planner for live shows in Romania",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "check": "tsc --noEmit",
+    "test": "node --import tsx --test test/*.test.ts",
+    "secrets": "node scripts/check-secrets.mjs --all"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  }
+}
