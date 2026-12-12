@@ -72,7 +72,7 @@ export function serveStatic(root: string, urlPath: string, res: Res): boolean {
   res.writeHead(200, {
     ...SECURITY_HEADERS,
     'Content-Type': TYPES[ext] || 'application/octet-stream',
-    'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=300',
+    'Cache-Control': ext === '.html' || ext === '.js' || ext === '.css' ? 'no-cache' : 'public, max-age=86400',
   });
   createReadStream(file).pipe(res);
   return true;
