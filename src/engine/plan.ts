@@ -231,7 +231,9 @@ export function venuesIn(comps: Show[], cityKey: string, typical: number | null)
     arr.push(s);
     byVenue.set(s.venue.id, arr);
   }
-  const order: Record<Fit, number> = { 'potrivită': 0, necunoscut: 1, mare: 2, 'mică': 3 };
+  // Right size first, then unknown size; among too big and too small halls, the closest to the usual audience.
+  const order: Record<Fit, number> = { 'potrivită': 0, necunoscut: 1, mare: 2, 'mică': 2 };
+  const gap = (c: number | null) => (c && typical ? Math.abs(Math.log(c / typical)) : 0);
   return [...byVenue.values()]
     .map((evs) => {
       const v = evs[0].venue!;
@@ -249,7 +251,7 @@ export function venuesIn(comps: Show[], cityKey: string, typical: number | null)
         evidence: evs.map((s) => s.id),
       };
     })
-    .sort((a, b) => order[a.fit] - order[b.fit] || b.shows - a.shows)
+    .sort((a, b) => order[a.fit] - order[b.fit] || (order[a.fit] === 2 ? gap(a.capacity) - gap(b.capacity) : 0) || b.shows - a.shows)
     .slice(0, 8);
 }
 

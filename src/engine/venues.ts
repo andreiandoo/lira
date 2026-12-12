@@ -57,6 +57,7 @@ export function bestVenue(options: VenueOption[]): VenueOption | null {
   return (
     regular.find((o) => o.fit === 'potrivită') ??
     sized.find((o) => o.similarShows >= 1 && o.fit === 'potrivită') ??
+    sized.find((o) => o.fit === 'potrivită' && o.kindShows >= 2) ??
     [...regular].sort((a, b) => b.similarShows - a.similarShows)[0] ??
     sized.find((o) => o.fit === 'potrivită' && o.kindShows >= 3) ??
     sized[0] ??

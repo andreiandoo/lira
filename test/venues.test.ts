@@ -20,3 +20,10 @@ test('a regular hall of the right size wins', () => {
   assert.equal(best.fit, 'potrivită');
   assert.equal(bestVenue([]), null);
 });
+
+test('a right-size hall beats a far bigger regular one', () => {
+  const o = (id: number, capacity: number, similarShows: number, kindShows: number, fit: 'potrivită' | 'mare') =>
+    ({ id, name: 'Sala ' + id, capacity, capacitySource: 'sala', lat: null, lng: null, similarShows, kindShows, fit });
+  const best = bestVenue([o(1, 1621, 3, 3, 'mare'), o(2, 220, 0, 4, 'potrivită')])!;
+  assert.equal(best.id, 2);
+});

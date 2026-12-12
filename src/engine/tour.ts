@@ -393,7 +393,11 @@ export async function planTour(m: Market, input: TourInput): Promise<TourResult>
     const e = ests[i];
     const day = dated[i].day;
     const isHome = x.cityKey === homeKey;
-    const tickets = x.input.tickets && x.input.tickets >= 0 ? Math.round(x.input.tickets) : hall.capacity ? Math.round(hall.capacity * e.fill) : 0;
+    // A hall far bigger than the artist's usual audience does not bring more people: sell-through is
+    // counted on what the audience fills (the usual hall size, +80%), not on every seat of the big hall.
+    const audienceCap = typical !== null && hall.capacity !== null && hall.capacity > typical * 1.8 ? Math.round(typical * 1.8) : null;
+    const seats = audienceCap ?? hall.capacity;
+    const tickets = x.input.tickets && x.input.tickets >= 0 ? Math.round(x.input.tickets) : seats ? Math.round(seats * e.fill) : 0;
     const stopPrice = x.input.price && x.input.price > 0 ? x.input.price : price.value;
     const fuel = Math.round((road.leg[i].km + road.ret[i].km) * litresPerKm * s.fuelPrice);
     const accommodation = isHome ? 0 : x.input.hotelPerNight != null && x.input.hotelPerNight >= 0 ? Math.round(x.input.hotelPerNight) : roomsCost;
@@ -420,6 +424,8 @@ export async function planTour(m: Market, input: TourInput): Promise<TourResult>
     const ownNearby = own.filter((o) => o.cityKey === x.cityKey && o.day >= today && Math.abs(daysBetween(o.day, day)) <= 45).map((o) => o.id);
     const factors = [...e.factors];
     if (hall.capacity === null) factors.push('capacitatea sălii e necunoscută');
+    if (audienceCap !== null && !(x.input.tickets && x.input.tickets >= 0))
+      factors.push(`sala are ${(hall.capacity ?? 0).toLocaleString("ro-RO")} de locuri, mult peste publicul obișnuit al artistului: estimăm biletele pentru cel mult ${audienceCap.toLocaleString("ro-RO")} de oameni`);
     if (competition.length) factors.push(`${competition.length} ${competition.length === 1 ? 'spectacol' : 'spectacole'} de același fel în oraș la ±3 zile`);
     for (const id of [...e.evidence, ...competition, ...ownNearby]) cite(id);
 
