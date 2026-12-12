@@ -4,7 +4,8 @@ export interface TaxSettings {
   vatPayer: boolean;
   vatRate: number;
   musicStampPct: number;
-  eventKind: 'concert' | 'festival';
+  /** 'spectacol' = stand-up or theatre: theatre stamp, no music copyright fee */
+  eventKind: 'concert' | 'festival' | 'spectacol';
   showTaxPct: number;
   incomeRegime: 'profit' | 'micro' | 'none';
   profitTaxPct: number;
@@ -34,7 +35,8 @@ export function normalizeTaxes(t: Partial<TaxSettings> & { stamps?: boolean } = 
 }
 
 /** Copyright fee (UCMR-ADA) by the show's revenue without VAT. */
-export function ucmrRate(kind: 'concert' | 'festival', revenueExVat: number): number {
+export function ucmrRate(kind: TaxSettings['eventKind'], revenueExVat: number): number {
+  if (kind === 'spectacol') return 0;
   const steps: [number, number][] =
     kind === 'festival'
       ? [[1_000_000, 4], [10_000_000, 3.5], [20_000_000, 3]]
@@ -80,7 +82,7 @@ export function splitTicket(P: number, n: number, commissionPct: number, t: TaxS
   const showTax = pos((base * t.showTaxPct) / 100);
   const net = pos(P - stamps - monumentTax - commission - vat - ucmr - showTax);
   const rows: [SplitLine['key'], string, string, string, number][] = [
-    ['stamps', `Timbru muzical ${fmt(stampPct)}%`, 'UCMR', 'Legea 35/1994', stamps],
+    ['stamps', `Timbru ${t.eventKind === 'spectacol' ? 'teatral' : 'muzical'} ${fmt(stampPct)}%`, t.eventKind === 'spectacol' ? 'UNITER' : 'UCMR', 'Legea 35/1994', stamps],
     ['monument', `Taxa de monument istoric ${MONUMENT_PCT}%`, 'administrația locală', 'Legea 422/2001', monumentTax],
     ['commission', `Comision ticketing ${fmt(commissionPct)}%`, 'platforma de bilete', 'contract', commission],
     ['vat', `TVA ${fmt(t.vatRate)}%`, 'ANAF', 'Art. 291 Cod fiscal', vat],

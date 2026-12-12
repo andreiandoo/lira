@@ -34,6 +34,9 @@ test('UCMR-ADA steps', () => {
   assert.equal(ucmrRate('concert', 600_000), 6.5);
   assert.equal(ucmrRate('concert', 6_000_000), 5.5);
   assert.equal(ucmrRate('festival', 15_000_000), 3);
+  const sp = splitTicket(100, 100, 5, { ...DEFAULT_TAXES, eventKind: 'spectacol' });
+  assert.equal(line(sp, 'ucmr'), undefined);
+  assert.match(sp.lines[0].label, /Timbru teatral/);
 });
 
 test('income taxes by regime', () => {
