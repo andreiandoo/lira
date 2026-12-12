@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { resolve } from 'node:path';
 import { config } from './config.js';
-import { clientIp, HttpError, json, readJson, serveStatic, type Req, type Res } from './http.js';
+import { clientIp, html, HttpError, json, readJson, serveStatic, type Req, type Res } from './http.js';
 import { planShow, type PlanInput } from './engine/plan.js';
 import { findPerformers } from './engine/performers.js';
 import { ask, getMarket, initMarket, overview } from './app.js';
@@ -15,6 +15,7 @@ import { anchorOf, comparablesFor } from './engine/plan.js';
 import { getPerformer, summarize } from './engine/performers.js';
 import { cityGeo } from './engine/geo.js';
 import { norm } from './engine/text.js';
+import { homeData, renderHome } from './home.js';
 
 const PUBLIC = resolve('public');
 const started = new Date().toISOString();
@@ -89,8 +90,13 @@ const server = createServer(async (req, res) => {
     if (path === '/health') return json(res, 200, { ok: true });
     if (path.startsWith('/api/')) return await api(req, res, path, url);
     if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Metodă nepermisă.');
+    if (path === '/') {
+      let data = null;
+      try { data = homeData(getMarket()); } catch { /* market not loaded yet: the page keeps its built-in numbers */ }
+      return html(res, renderHome(resolve(PUBLIC, 'home.html'), data));
+    }
     if (serveStatic(PUBLIC, path, res)) return;
-    // App routes (/, /app/...) all load the single page.
+    // App routes (/app, /app/...) all load the single page.
     if (serveStatic(PUBLIC, '/index.html', res)) return;
     throw new HttpError(404, 'Nu există.');
   } catch (e) {

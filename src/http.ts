@@ -5,7 +5,7 @@ import { extname, join, normalize, resolve, sep } from 'node:path';
 export type Req = IncomingMessage;
 export type Res = ServerResponse;
 
-const SECURITY_HEADERS: Record<string, string> = {
+export const SECURITY_HEADERS: Record<string, string> = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'X-Frame-Options': 'DENY',
@@ -19,6 +19,11 @@ export function json(res: Res, status: number, body: unknown): void {
   const data = JSON.stringify(body);
   res.writeHead(status, { ...SECURITY_HEADERS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(data);
+}
+
+export function html(res: Res, body: string): void {
+  res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store, max-age=0' });
+  res.end(body);
 }
 
 export class HttpError extends Error {
