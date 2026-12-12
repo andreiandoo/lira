@@ -6,7 +6,7 @@
 *.key
 
 # market data lives outside the repo (DATA_DIR)
-data/
+/data/
 *.ndjson
 *.ndjson.gz
 *.gz
