@@ -10,6 +10,11 @@ import { planTour } from './engine/tour.js';
 import { cleanTourInput } from './tourInput.js';
 import { forecastReport } from './data/report.js';
 import { precision } from './engine/precision.js';
+import { venueOptions } from './engine/venues.js';
+import { anchorOf, comparablesFor } from './engine/plan.js';
+import { getPerformer, summarize } from './engine/performers.js';
+import { cityGeo } from './engine/geo.js';
+import { norm } from './engine/text.js';
 
 const PUBLIC = resolve('public');
 const started = new Date().toISOString();
@@ -52,6 +57,23 @@ async function api(req: Req, res: Res, path: string, url: URL): Promise<void> {
     return json(res, 200, await ask(q));
   }
   if (M === 'POST' && path === '/api/plan') return json(res, 200, planShow(getMarket(), cleanInput(await readJson(req))));
+  if (M === 'GET' && path === '/api/tour/cities') {
+    const m = getMarket();
+    const geo = cityGeo(m);
+    return json(res, 200, [...m.cities.entries()].filter(([k]) => geo.has(k)).map(([, name]) => name).sort((a, b) => a.localeCompare(b, 'ro')));
+  }
+  if (M === 'GET' && path === '/api/tour/venues') {
+    const m = getMarket();
+    const q = url.searchParams;
+    const performer = String(q.get('performer') ?? '').slice(0, 80) || undefined;
+    const kindQ = q.get('kind');
+    const kind = kindQ === 'standup' || kindQ === 'theater' || kindQ === 'concert' ? kindQ : undefined;
+    const p = performer ? getPerformer(m, performer) : null;
+    const anchor = anchorOf(m, { performer, kind, genre: String(q.get('genre') ?? '').slice(0, 30) || undefined, month: m.today.slice(0, 7) }, p);
+    const comps = comparablesFor(m, anchor, new Set((p?.shows ?? []).map((s) => s.id)), '9999-12-31', []).shows;
+    const typical = p ? summarize(m, p).typicalCapacity : null;
+    return json(res, 200, venueOptions(m, anchor.kind, comps, norm(String(q.get('city') ?? '').slice(0, 80)), typical).slice(0, 30));
+  }
   if (M === 'GET' && path === '/api/precision') return json(res, 200, precision(await forecastReport(), getMarket().buckets));
   if (M === 'POST' && path === '/api/tour') {
     if (!allow('tour:' + clientIp(req), 300)) throw new HttpError(429, 'Prea multe calcule într-o oră. Încearcă puțin mai târziu.');
