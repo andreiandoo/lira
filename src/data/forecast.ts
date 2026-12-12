@@ -23,7 +23,7 @@ export interface Forecast {
   typicalError: number;
   lo: number;
   hi: number;
-  /** what pushed the estimate up or down, in fill points */
+  /** what pushed the estimate up or down, in fill points (already ×100) */
   factors: Record<string, number>;
   comparables: { id: number; title: string | null; day: string; city: string | null; venue: string | null; capacity: number | null; fill: number; url: string | null }[];
   prices: Partial<Record<'standard' | 'early' | 'vip', UsualPrice>>;

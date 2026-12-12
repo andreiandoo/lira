@@ -429,7 +429,7 @@ export interface PlanResult {
   dataAsOf: string;
 }
 
-function evidenceOf(s: Show): EvidenceShow {
+export function evidenceOf(s: Show): EvidenceShow {
   return {
     id: s.id,
     title: s.title,
