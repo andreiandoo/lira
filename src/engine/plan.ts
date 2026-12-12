@@ -1,6 +1,7 @@
 import type { Market, Show } from '../data/market.js';
 import { getPerformer, KIND_PLURAL, summarize, type Performer, type PerformerSummary, type PlanKind } from './performers.js';
-import { addDays, clamp, median, round } from './text.js';
+import { addDays, clamp, median, norm, round } from './text.js';
+import { REGIONS, regionOfCity } from './regions.js';
 
 export interface PlanInput {
   /** performer key from search ("a:<id>" or "o:<troupe>") */
@@ -155,4 +156,45 @@ export function cityWhy(r: CityRow, kindPlural: string): string {
   if (r.soldOut) parts.push(`${r.soldOut} sold out`);
   if (r.ownMedianFill !== null) parts.push(`la tine aici: ${Math.round(r.ownMedianFill * 100)}%`);
   return parts.join(', ');
+}
+
+export interface Choice {
+  chosen: CityRow[];
+  skippedRecent: string[];
+  skippedSmall: string[];
+}
+
+/** Is there a hall in the city that already hosted comparable shows and fits the usual audience? */
+function hasRoom(comps: Show[], cityKey: string, typical: number | null): boolean {
+  if (typical === null) return true;
+  return comps.some((s) => s.cityKey === cityKey && s.venue && !s.venue.pseudo && (s.venue.capacity ?? 0) >= typical * 0.6);
+}
+
+/**
+ * Cities given by name are taken as they are, in that order. Otherwise: the best scores, without
+ * cities with too little data, without cities where the performer already plays within ±90 days
+ * (it would split the same audience) and without cities with no hall big enough.
+ */
+export function chooseCities(m: Market, rows: CityRow[], comps: Show[], input: PlanInput, typical: number | null, caveats: string[]): Choice {
+  const n = Math.max(1, Math.min(input.nCities ?? 4, 12));
+  const wanted = (input.cities ?? []).map(norm).filter(Boolean);
+  if (wanted.length) {
+    const chosen = wanted.map((k) => rows.find((r) => r.key === k) ?? emptyRow(m, k));
+    for (const r of chosen) if (!r.past) caveats.push(`Pentru ${r.city} nu există spectacole comparabile în date.`);
+    return { chosen, skippedRecent: [], skippedSmall: [] };
+  }
+  const region = input.region ? REGIONS.find((r) => r.key === input.region) ?? null : null;
+  const pool = region ? rows.filter((r) => regionOfCity(m, r.key) === region.key) : rows;
+  const ok = (r: CityRow) => !r.thin && !r.performerRecent;
+  const chosen = pool.filter((r) => ok(r) && hasRoom(comps, r.key, typical)).slice(0, n);
+  const skippedSmall = pool.filter((r) => ok(r) && !hasRoom(comps, r.key, typical)).slice(0, 4).map((r) => r.city);
+  const skippedRecent = rows.filter((r) => !r.thin && r.performerRecent).slice(0, 6).map((r) => r.city);
+  if (region && chosen.length < n) caveats.push(`În ${region.label} am găsit doar ${chosen.length} ${chosen.length === 1 ? 'oraș' : 'orașe'} cu destule date comparabile.`);
+  if (skippedSmall.length) caveats.push(`Am sărit ${skippedSmall.join(', ')}: acolo nu a găzduit spectacole comparabile nicio sală destul de mare pentru publicul obișnuit.`);
+  if (skippedRecent.length) caveats.push(`Am sărit orașele unde spectacolul e deja programat în ±90 de zile: ${skippedRecent.join(', ')}.`);
+  return { chosen, skippedRecent, skippedSmall };
+}
+
+function emptyRow(m: Market, key: string): CityRow {
+  return { key, city: m.cities.get(key) ?? key, past: 0, measured: 0, medianFill: null, medianPerDay: null, soldOut: 0, inMonth: 0, performerRecent: null, own: [], ownMedianFill: null, thin: true, score: 0, evidence: [] };
 }
