@@ -85,7 +85,7 @@ export function syntheticRecords(opts: FixtureOptions = {}): RawRecord[] {
       const d = addDays(today, -20 - Math.floor(r() * 150));
       add({ day: d, city: c.city, kind: 'concert', bucket: 'rock', fill: Math.min(1, rockFill[c.city] + (r() - 0.5) * 0.1), price: 80 + Math.round(r() * 60) });
       add({ day: addDays(d, 3), city: c.city, kind: 'theater', bucket: null, organizer: 'Teatrul Test', title: `Piesa ${k}`, fill: Math.min(1, theatreFill[c.city] + (r() - 0.5) * 0.1), price: 70 });
-      add({ day: addDays(d, 5), city: c.city, kind: 'standup', bucket: null, artist: 3, fill: Math.min(1, standupFill[c.city] + (r() - 0.5) * 0.1), price: 90 });
+      add({ day: addDays(d, 5), city: c.city, kind: 'standup', bucket: null, artist: k === 0 ? 3 : undefined, fill: Math.min(1, standupFill[c.city] + (r() - 0.5) * 0.1), price: 90 });
     }
     add({ day: addDays(today, -40), city: c.city, kind: 'concert', bucket: 'folk', artist: 2, fill: 0.7, price: 110 });
   }
