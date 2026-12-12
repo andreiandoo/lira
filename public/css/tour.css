@@ -245,3 +245,20 @@
 #view-tour.busy .tkpis, #view-tour.busy .tmain { opacity: .55; transition: opacity .2s; pointer-events: none; }
 .vhead .kick { display: block; font: 500 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--neon); margin-bottom: 10px; }
 details.pr-card summary { cursor: pointer; }
+
+/* guided demo */
+.demo-hl { position: relative; z-index: 1600; outline: 3px solid var(--neon); outline-offset: 6px; border-radius: 18px; box-shadow: 0 0 0 9999px rgba(10, 13, 20, .42); transition: box-shadow .3s; }
+.demo { position: fixed; right: 24px; bottom: 24px; z-index: 3000; width: min(380px, calc(100vw - 32px)); background: var(--night); color: #c7ccd6; border-radius: 20px; padding: 18px 20px; box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .7); animation: din .3s; }
+@keyframes din { from { opacity: 0; transform: translateY(10px); } }
+.demo .dtop { display: flex; justify-content: space-between; align-items: center; font: 500 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--neon); }
+.demo .dtop button { background: none; border: 0; color: #8b93a3; font-size: 22px; line-height: 1; }
+.demo .dbar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 10px 0 14px; }
+.demo .dbar i { height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .14); }
+.demo .dbar i.on { background: var(--neon); }
+.demo h3 { font: 800 20px/1.2 var(--display); color: #f4f6fa; margin: 0 0 8px; }
+.demo p { margin: 0; font-size: 14px; line-height: 1.55; color: #aab1be; }
+.demo .dact { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.demo .btn { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .22); color: #f4f6fa; }
+.demo .btn.primary { background: var(--neon); border-color: var(--neon); color: #03140c; }
+.demo .dwait { font-size: 13px; color: #8b93a3; }
+@media (max-width: 700px) { .demo { right: 16px; bottom: 16px; } }
