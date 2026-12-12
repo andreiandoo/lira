@@ -1,6 +1,6 @@
 import type { Market, Show } from '../data/market.js';
 import { getPerformer, KIND_PLURAL, summarize, type Performer, type PerformerSummary, type PlanKind } from './performers.js';
-import { addDays } from './text.js';
+import { addDays, clamp, median, round } from './text.js';
 
 export interface PlanInput {
   /** performer key from search ("a:<id>" or "o:<troupe>") */
@@ -70,4 +70,89 @@ export function performerOf(m: Market, input: PlanInput): { p: Performer | null;
 
 export function comparableWindow(input: PlanInput): string {
   return addDays(monthEnd(input.month), 30);
+}
+
+export interface OwnShow {
+  id: number;
+  day: string;
+  fill: number | null;
+}
+
+export interface CityRow {
+  key: string;
+  city: string;
+  past: number;
+  measured: number;
+  medianFill: number | null;
+  medianPerDay: number | null;
+  soldOut: number;
+  inMonth: number;
+  /** the performer already plays here within ±90 days of the chosen month */
+  performerRecent: string | null;
+  /** the performer's own shows here (history and announced) */
+  own: OwnShow[];
+  ownMedianFill: number | null;
+  thin: boolean;
+  score: number;
+  evidence: number[];
+}
+
+/**
+ * City score 0-100: 50 for how many comparable shows the city had (square root, so the capital
+ * does not flatten everyone else), 35 for how full the halls were, 15 for how fast tickets sold.
+ * The performer's own measured history in the city moves the score by at most ±10.
+ */
+export function scoreCities(m: Market, comps: Show[], own: Show[], month: string): CityRow[] {
+  const start = month + '-01';
+  const end = monthEnd(month);
+  const startTs = Date.parse(start + 'T00:00:00Z');
+  const byCity = new Map<string, Show[]>();
+  for (const s of comps) {
+    const arr = byCity.get(s.cityKey) ?? [];
+    arr.push(s);
+    byCity.set(s.cityKey, arr);
+  }
+  const rows: CityRow[] = [];
+  for (const [key, evs] of byCity) {
+    const past = evs.filter((s) => s.past);
+    const fills = past.map((s) => s.fill).filter((f): f is number => f !== null);
+    const speeds = evs.map((s) => s.perDay).filter((x): x is number => x !== null);
+    const ownHere = own.filter((s) => s.cityKey === key);
+    const recent = ownHere.filter((s) => Math.abs(Date.parse(s.day + 'T00:00:00Z') - startTs) <= 90 * 86_400_000).map((s) => s.day);
+    const ownFills = ownHere.filter((s) => s.past && s.fill !== null).map((s) => s.fill!);
+    rows.push({
+      key,
+      city: m.cities.get(key) ?? key,
+      past: past.length,
+      measured: fills.length,
+      medianFill: fills.length >= 3 ? round(median(fills), 0.01) : null,
+      medianPerDay: speeds.length >= 3 ? round(median(speeds), 0.1) : null,
+      soldOut: evs.filter((s) => s.soldOut).length,
+      inMonth: evs.filter((s) => s.day >= start && s.day <= end).length,
+      performerRecent: recent.length ? recent.sort()[recent.length - 1] : null,
+      own: ownHere.map((s) => ({ id: s.id, day: s.day, fill: s.fill })),
+      ownMedianFill: ownFills.length ? round(median(ownFills), 0.01) : null,
+      thin: past.length < 3 || fills.length < 3,
+      score: 0,
+      evidence: evs.map((s) => s.id),
+    });
+  }
+  const maxPast = Math.max(1, ...rows.map((r) => r.past));
+  const maxFill = Math.max(0.0001, ...rows.map((r) => r.medianFill ?? 0));
+  const maxSpeed = Math.max(0.0001, ...rows.map((r) => r.medianPerDay ?? 0));
+  for (const r of rows) {
+    let s = 50 * Math.sqrt(r.past / maxPast) + 35 * ((r.medianFill ?? 0) / maxFill) + 15 * ((r.medianPerDay ?? 0) / maxSpeed);
+    if (r.ownMedianFill !== null && r.medianFill !== null) s += clamp(25 * (r.ownMedianFill - r.medianFill), -10, 10);
+    r.score = Math.round(clamp(s, 0, 100));
+  }
+  return rows.sort((a, b) => b.score - a.score || b.past - a.past);
+}
+
+/** One line on why a city is where it is, in plain words. */
+export function cityWhy(r: CityRow, kindPlural: string): string {
+  const parts = [`${r.past} ${kindPlural} comparabile în ultimele luni`];
+  if (r.medianFill !== null) parts.push(`sala plină de obicei ${Math.round(r.medianFill * 100)}% (din ${r.measured} măsurate)`);
+  if (r.soldOut) parts.push(`${r.soldOut} sold out`);
+  if (r.ownMedianFill !== null) parts.push(`la tine aici: ${Math.round(r.ownMedianFill * 100)}%`);
+  return parts.join(', ');
 }
