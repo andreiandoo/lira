@@ -77,6 +77,27 @@ export const contactOf = (venueId: number) => {
   return c ? { person: c.person, phone: c.phone, email: c.email, website: c.website, facebook: c.facebook, instagram: c.instagram } : null;
 };
 
+/** Bulk import; `known` filters out venue ids the market data does not have (the CLI keeps them all). */
+export function importContacts(rows: unknown[], by: string, known: (id: number) => boolean = () => true) {
+  const now = new Date().toISOString();
+  const manual = new Set(venueContacts.filter((r) => r.source === 'admin').map((r) => r.venueId));
+  const fresh = new Map<number, VenueContact>();
+  let unknown = 0;
+  let empty = 0;
+  for (const raw of rows.slice(0, 20000)) {
+    const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+    const venueId = Number(r.id ?? r.venue_id);
+    if (!Number.isInteger(venueId) || venueId <= 0 || !known(venueId)) { unknown++; continue; }
+    if (manual.has(venueId)) continue;
+    const c = cleanContact(r);
+    if (!hasAny(c)) { empty++; continue; }
+    fresh.set(venueId, { id: String(venueId), venueId, ...c, source: 'import', by, at: now });
+  }
+  venueContacts.remove((r) => r.source === 'import' && fresh.has(r.venueId));
+  venueContacts.insertMany([...fresh.values()]);
+  return { imported: fresh.size, keptManual: manual.size, unknown, empty, total: venueContacts.all().length };
+}
+
 export async function adminApi(req: Req, res: Res, path: string, m: Market): Promise<boolean> {
   const M = req.method || 'GET';
   let x: RegExpMatchArray | null;
@@ -112,24 +133,7 @@ export async function adminApi(req: Req, res: Res, path: string, m: Market): Pro
     const me = requireAdmin(req);
     const b = await readJson<{ rows?: unknown }>(req, 4 * 1024 * 1024);
     if (!Array.isArray(b.rows)) throw new HttpError(400, 'Trimite lista de săli (rows).');
-    const now = new Date().toISOString();
-    const manual = new Set(venueContacts.filter((r) => r.source === 'admin').map((r) => r.venueId));
-    const fresh: VenueContact[] = [];
-    let unknown = 0;
-    let empty = 0;
-    for (const raw of b.rows.slice(0, 20000)) {
-      const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
-      const venueId = Number(r.id ?? r.venue_id);
-      if (!Number.isInteger(venueId) || !m.venues.has(venueId)) { unknown++; continue; }
-      if (manual.has(venueId)) continue;
-      const c = cleanContact(r);
-      if (!hasAny(c)) { empty++; continue; }
-      fresh.push({ id: String(venueId), venueId, ...c, source: 'import', by: me.email, at: now });
-    }
-    const ids = new Set(fresh.map((f) => f.venueId));
-    venueContacts.remove((r) => r.source === 'import' && ids.has(r.venueId));
-    venueContacts.insertMany(fresh);
-    json(res, 200, { imported: fresh.length, keptManual: manual.size, unknown, empty, total: venueContacts.all().length });
+    json(res, 200, importContacts(b.rows, me.email, (id) => m.venues.has(id)));
     return true;
   }
 
