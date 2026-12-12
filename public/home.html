@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>LiRa | Live Radar</title>
+  <meta name="description" content="LiRa urmărește live toată piața de concerte din România și îți spune unde să cânți, când, la ce preț și cât îți rămâne după drum și taxe.">
+  <meta name="theme-color" content="#05080d">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <link rel="stylesheet" href="/css/home.css">
+</head>
+<body>
+  <canvas id="stage" aria-hidden="true"></canvas>
+  <div class="scrim" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="fade top" aria-hidden="true"></div>
+  <div class="fade bot" aria-hidden="true"></div>
+  <div class="grain" id="grain" aria-hidden="true"></div>
+
+  <header class="nav" id="nav">
+    <div class="bar">
+      <a class="logo" href="#scena-0" aria-label="LiRa, începutul paginii">
+        <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#0b1220" stroke="#3ddc97" stroke-width="2"/><circle cx="16" cy="16" r="8" fill="none" stroke="#3ddc97" stroke-opacity=".35"/><g class="needle"><path d="M16 16 L16 4" stroke="#3ddc97" stroke-width="2.4" stroke-linecap="round"/></g><circle cx="16" cy="16" r="2.2" fill="#3ddc97"/></svg>
+        <span>LiRa</span>
+      </a>
+      <a class="nav-cta" href="/app">Planifică turneul <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></a>
+      <i id="prog" aria-hidden="true"></i>
+    </div>
+  </header>
+
+  <nav class="index" id="index" aria-label="Scene"></nav>
+  <div class="hint" id="hint" hidden><span class="pdot"></span>Treci peste un județ ca să vezi datele</div>
+  <div class="tip" id="tip" hidden role="status"></div>
+
+  <main>
+    <section class="hero" id="scena-0" data-scene="0">
+      <div class="copy herocopy">
+        <div class="brand">
+          <svg viewBox="0 0 32 32" width="44" height="44" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#0b1220" stroke="#3ddc97" stroke-width="2"/><circle cx="16" cy="16" r="8" fill="none" stroke="#3ddc97" stroke-opacity=".35"/><g class="needle"><path d="M16 16 L16 4" stroke="#3ddc97" stroke-width="2.4" stroke-linecap="round"/></g><circle cx="16" cy="16" r="2.2" fill="#3ddc97"/></svg>
+          <b>LiRa</b><span class="sep"></span><span class="tag">Live Radar pentru artiști și agenții</span>
+        </div>
+        <h1 id="heroH1">Publicul tău e deja pe <em>hartă.</em></h1>
+        <p class="lede">Fiecare linie e România văzută prin biletele cumpărate. LiRa urmărește <b>toată piața, live</b>, și îți spune unde să cânți, când, la ce preț și cât îți rămâne după drum și taxe.</p>
+        <div class="ctas"><a class="btn primary" href="#demo">Încearcă demo-ul</a><a class="btn ghost" href="#scena-1">Vezi povestea unui turneu</a></div>
+      </div>
+      <a class="cue" href="#scena-1"><span>Derulează</span><i></i></a>
+    </section>
+
+    <section class="scene" id="scena-1" data-scene="1" data-name="Piața">
+      <div class="copy">
+        <h2>În fiecare seară, mii de oameni aleg <em>la ce concert merg.</em></h2>
+        <p>Pe hartă sunt <b><span data-v="total">20.769</span> de evenimente reale</b> cu bilete în vânzare. Cu cât un județ e mai înalt, cu atât se întâmplă mai multe acolo.</p>
+        <div class="fact"><b><span data-v="bucPct">40</span>%</b><p>din toate evenimentele țării sunt în București. Restul de <span data-v="restPct">60</span>% e piața pe care o ratează un turneu făcut doar în Capitală.</p></div>
+      </div>
+    </section>
+
+    <section class="scene" id="scena-2" data-scene="2" data-name="Gustul">
+      <div class="copy">
+        <h2>Fiecare județ are <em>genul lui.</em></h2>
+        <p>Culoarea arată genul cu cele mai multe concerte din fiecare județ. <span data-h="genreSentence"></span></p>
+        <div class="glegend" id="genreLegend"></div>
+      </div>
+    </section>
+
+    <section class="scene" id="scena-3" data-scene="3" data-name="Rock" style="--c:var(--rock)">
+      <div class="copy">
+        <h2>Alegi rock și <em>harta se rearanjează.</em></h2>
+        <p data-h="rockSentence"></p>
+        <div class="fact"><b data-v="rockX">4,5×</b><p>mai multe concerte rock în București decât <span data-v="rockSecond">la Cluj</span>. Și totuși, prima oprire a unui turneu nu e mereu Capitala.</p></div>
+      </div>
+    </section>
+
+    <section class="scene" id="scena-4" data-scene="4" data-name="Prețul" style="--c:var(--gold)">
+      <div class="copy">
+        <h2>Biletul nu costă <em>la fel peste tot.</em></h2>
+        <p data-h="priceSentence"></p>
+        <div class="fact"><b data-v="priceX">1,8×</b><p>diferență de preț între județe la fel de mari. Același show, alt preț corect.</p></div>
+      </div>
+    </section>
+
+    <section class="scene" id="scena-5" data-scene="5" data-name="Turneul">
+      <div class="copy">
+        <h2>Le pui cap la cap și <em>iese turneul.</em></h2>
+        <p>Scrii ca unui coleg: <b>„trupă rock, patru orașe în martie, fără București”</b>. LiRa alege orașele și serile libere de vineri și sâmbătă.</p>
+        <div class="legs" id="storyTour"></div>
+      </div>
+    </section>
+
+    <section class="scene" id="scena-6" data-scene="6" data-name="Seara greșită" style="--c:var(--rose)">
+      <div class="copy">
+        <h2>Pe 18 martie, Clujul <em>e deja ocupat.</em></h2>
+        <p>Brujeria &amp; Criminal cântă la Machines, De Staat la Form Space. Două concerte rock în aceeași seară. LiRa nu-ți propune nici seara asta, nici pe cele din jurul ei.</p>
+        <div class="legs"><div class="leg swap"><div class="lk"><b>18</b><span>joi | mar</span></div><div class="lc">Cluj-Napoca<small>2 concerte rock deja anunțate</small></div><div class="lp">±2 zile<small>blocate</small></div></div></div>
+      </div>
+    </section>
+
+    <section class="scene" id="scena-7" data-scene="7" data-name="Drumul">
+      <div class="copy">
+        <span class="chapter"><i></i>Planificatorul de turneu</span>
+        <h2>Un turneu e și <em>drum.</em></h2>
+        <p>Aceleași patru orașe, în ordinea în care ți-au venit în minte, înseamnă kilometri în plus. LiRa le pune pe cel mai scurt traseu, din București și înapoi.</p>
+        <div class="card" id="roadCard"></div>
+      </div>
+    </section>
+
+    <section class="scene" id="scena-8" data-scene="8" data-name="Costurile">
+      <div class="copy">
+        <h2>Fiecare kilometru <em>are un preț.</em></h2>
+        <p>Motorină, camere, diurne, sală, onorariu. LiRa le pune pe fiecare oraș, ca să vezi unde se duc banii înainte să plece duba.</p>
+        <div class="card" id="costCard"></div>
+      </div>
+    </section>
+
+    <section class="scene" id="scena-9" data-scene="9" data-name="Pragul">
+      <div class="copy">
+        <h2>Câte bilete trebuie să vinzi <em>ca să nu pierzi?</em></h2>
+        <p>LiRa scade din fiecare bilet TVA-ul, timbrele, drepturile UCMR-ADA, impozitul pe spectacole și comisionul, apoi pune ce rămâne lângă costuri și ocuparea reală din județ.</p>
+        <div class="card" id="beCard"></div>
+        <div class="knobs" id="knobs"></div>
+      </div>
+    </section>
+
+    <section class="scene" id="scena-10" data-scene="10" data-name="Live">
+      <div class="copy">
+        <h2>Și harta nu stă <em>niciodată pe loc.</em></h2>
+        <p>Citim din nou prețurile și locurile rămase de pe <span data-v="platforms">20</span> de site-uri de bilete. Când un concert ca al tău se vinde mai repede, afli primul.</p>
+        <div class="fact"><b>10 min</b><p>între două citiri ale întregii piețe. Acum e rândul tău.</p></div>
+      </div>
+    </section>
+
+    <section class="demo" id="demo" data-scene="11" data-name="Demo">
+      <form class="panel" id="panel" autocomplete="off">
+        <h2>Încearcă tu.</h2>
+        <p>Alege genul, perioada și câte orașe. Harta, traseul, datele și banii se recalculează pe loc.</p>
+        <fieldset><legend>Gen</legend><div class="chips" id="genres"></div></fieldset>
+        <fieldset><legend>Perioada</legend>
+          <div class="dates"><label>De la<input type="date" id="d-from" value="2027-03-01" min="2026-12-05" max="2027-12-31"></label><label>Până la<input type="date" id="d-to" value="2027-03-31" min="2026-12-05" max="2027-12-31"></label></div>
+          <label class="sw"><input type="checkbox" id="wk" checked><span></span>Doar vineri și sâmbătă</label>
+        </fieldset>
+        <fieldset><legend>Turneu, din București</legend>
+          <div class="seg"><label><input type="radio" name="n" value="3"><span>3 orașe</span></label><label><input type="radio" name="n" value="4" checked><span>4</span></label><label><input type="radio" name="n" value="5"><span>5</span></label></div>
+          <label class="sw"><input type="checkbox" id="exb" checked><span></span>Fără București</label>
+          <div class="dsum" id="demoSum"></div>
+          <p class="dnote" id="demoNote"></p>
+          <div class="legs" id="demoTour"></div>
+        </fieldset>
+        <fieldset><legend>Pe hartă</legend>
+          <div class="seg"><label><input type="radio" name="mode" value="m" checked><span>Evenimente</span></label><label><input type="radio" name="mode" value="sold"><span>Bilete vândute</span></label><label><input type="radio" name="mode" value="price"><span>Preț bilet</span></label></div>
+        </fieldset>
+        <div class="presets">
+          <button type="button" class="preset" data-p="electronic,5,0,2027-04-01,2027-05-31">electronic, 5 orașe în aprilie–mai, cu București <span>›</span></button>
+          <button type="button" class="preset" data-p="jazz,3,1,2027-02-01,2027-02-28">jazz, 3 orașe în februarie, fără București <span>›</span></button>
+        </div>
+        <a class="open" href="/app">Deschide LiRa complet →</a>
+      </form>
+    </section>
+
+    <section class="close" id="scena-final" data-scene="12">
+      <div class="copy">
+        <h2>Următorul tău turneu începe cu <em>o întrebare.</em></h2>
+        <p>Spune-i LiRei ce ai în plan. Primești orașele, serile, prețul și cât îți rămâne după drum și taxe.</p>
+        <div class="ctas"><a class="btn primary" href="/app">Planifică turneul</a><a class="btn ghost" href="#demo">Înapoi la demo</a></div>
+      </div>
+      <p class="foot" id="foot"></p>
+    </section>
+  </main>
+
+  <div class="ticker" aria-label="Bursa concertelor, simulare vizuală"><span class="tk-l"><i></i>Bursa concertelor</span><div class="tk-band"><div class="tk-run" id="tk"></div></div></div>
+
+  <script type="application/json" id="lira-data">{}</script>
+  <script src="/js/home-map.js"></script>
+  <script src="/js/home.js"></script>
+</body>
+</html>
