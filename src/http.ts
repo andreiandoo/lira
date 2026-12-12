@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createReadStream, existsSync, statSync } from 'node:fs';
-import { extname, join, normalize, resolve } from 'node:path';
+import { extname, join, normalize, resolve, sep } from 'node:path';
 
 export type Req = IncomingMessage;
 export type Res = ServerResponse;
@@ -54,13 +54,20 @@ const TYPES: Record<string, string> = {
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2',
   '.webp': 'image/webp',
+  '.txt': 'text/plain; charset=utf-8',
 };
 
 /** Serves a file from `root`; never outside it. Returns false when there is no such file. */
 export function serveStatic(root: string, urlPath: string, res: Res): boolean {
   const base = resolve(root);
-  const file = normalize(join(base, decodeURIComponent(urlPath)));
-  if (!file.startsWith(base) || !existsSync(file) || !statSync(file).isFile()) return false;
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(urlPath);
+  } catch {
+    return false;
+  }
+  const file = normalize(join(base, decoded));
+  if (!file.startsWith(base + sep) || !existsSync(file) || !statSync(file).isFile()) return false;
   const ext = extname(file).toLowerCase();
   res.writeHead(200, {
     ...SECURITY_HEADERS,
