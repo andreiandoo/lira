@@ -80,7 +80,8 @@ main a, main button, main input, main label, main .panel, main .card, main .legs
 .brand b { font: 800 34px var(--display); letter-spacing: -.03em; }
 .brand .sep { width: 1px; height: 26px; background: var(--line-2); }
 .brand .tag { font: 500 12px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--fg-2); }
-.hero h1 { font-size: clamp(56px, 8.4vw, 150px); line-height: .88; max-width: 7.5em; margin-bottom: 26px; }
+.hero .copy { max-width: clamp(440px, 46vw, 860px); }
+.hero h1 { font-size: clamp(52px, 6.4vw, 124px); line-height: .9; max-width: 7.6em; margin-bottom: 26px; }
 .hero h1 .w { display: inline-block; opacity: 0; transform: translateY(.4em); animation: rise 1.2s var(--ease) forwards; }
 @keyframes rise { to { opacity: 1; transform: none; } }
 .lede { color: var(--fg-2); font-size: clamp(17px, 1.3vw, 20px); max-width: 44ch; margin: 0 0 30px; }

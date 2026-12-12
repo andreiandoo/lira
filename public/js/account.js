@@ -5,6 +5,7 @@
   const A = { user: null };
   const ICON = {
     hist: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4h4"/><path d="M12 8v4l3 2"/></svg>',
+    key: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>',
     users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .8 3.2 2.5 3.5 5.2"/></svg>',
   };
 
@@ -41,8 +42,16 @@
   /* ---------- the account button and its menu ---------- */
   function drawButton() {
     for (const b of $$('.acctbtn')) {
-      if (!A.user) { b.innerHTML = '<span>Intră în cont</span>'; b.classList.remove('in'); b.setAttribute('aria-label', 'Intră în cont'); continue; }
-      b.innerHTML = `<span class="av">${esc(initials(A.user))}</span><span class="nm">${esc(A.user.name || A.user.email)}</span>`;
+      const side = b.classList.contains('side');
+      if (!A.user) {
+        b.innerHTML = side ? `<span class="av off">${ICON.key}</span><span class="nm"><b>Intră în cont</b><small>turnee salvate, artiști, alerte</small></span>` : '<span>Intră în cont</span>';
+        b.classList.remove('in');
+        b.setAttribute('aria-label', 'Intră în cont');
+        continue;
+      }
+      b.innerHTML = side
+        ? `<span class="av">${esc(initials(A.user))}</span><span class="nm"><b>${esc(A.user.name || 'Contul tău')}</b><small>setări și ieșire</small></span>`
+        : `<span class="av">${esc(initials(A.user))}</span><span class="nm">${esc(A.user.name || A.user.email)}</span>`;
       b.classList.add('in');
       b.setAttribute('aria-label', 'Contul meu');
     }
@@ -65,8 +74,15 @@
       + '<button type="button" role="menuitem" data-act="logout" class="amout">Ieșire</button>';
     document.body.appendChild(menu);
     const r = btn.getBoundingClientRect();
-    menu.style.top = r.bottom + 8 + 'px';
-    menu.style.right = Math.max(8, innerWidth - r.right) + 'px';
+    if (r.top > innerHeight / 2) {
+      // a button low on the screen (sidebar, mobile): the menu opens upwards
+      menu.style.bottom = innerHeight - r.top + 8 + 'px';
+      menu.style.left = Math.max(8, Math.min(r.left, innerWidth - menu.offsetWidth - 8)) + 'px';
+      menu.classList.add('up');
+    } else {
+      menu.style.top = r.bottom + 8 + 'px';
+      menu.style.right = Math.max(8, innerWidth - r.right) + 'px';
+    }
     menu.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-act]');
       if (!b) return;

@@ -291,7 +291,7 @@
   const demo = { values: vM, cols: cols(NEON), from: null, start: 0, plan: null, prog: 1, t: 0 };
 
   const SCENES = [
-    { cam: { tilt: 0.62, yaw: -0.08, zoom: 1, fx: -90, fy: 30 }, v: fill(0.02), c: cols(NEON), a: 1, sweep: 1, labels: () => (map.mobile ? [] : big6.map((i) => ({ c: i, text: COUNTIES[i].seat, big: true }))) },
+    { cam: { tilt: 0.62, yaw: -0.08, zoom: 1.22, fx: 40, fy: 10 }, v: fill(0.02), c: cols(NEON), a: 1, sweep: 1, labels: () => (map.mobile ? [] : big6.map((i) => ({ c: i, text: COUNTIES[i].seat, big: true }))) },
     { cam: { tilt: 0.98, yaw: -0.3, zoom: 1, fx: 0, fy: 0 }, v: vM, c: cols(NEON), a: 1, labels: labelsTop(5) },
     { cam: { tilt: 1.0, yaw: -0.12, zoom: 1.02, fx: 0, fy: 0 }, v: vM, c: topCol, a: 1,
       labels: () => byN().slice(0, map.mobile ? 3 : 9).filter((i) => topGenre(i)).map((i) => ({ c: i, text: `${GLABEL[topGenre(i)].toUpperCase()} | ${COUNTIES[i].tag}`, color: GCOL[topGenre(i)], skipOverlap: true })) },

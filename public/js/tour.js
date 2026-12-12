@@ -146,7 +146,7 @@
       <div class="tlayout">
         <div class="tmain">
           <p class="tverdict">${verdict(r)}</p>
-          ${r.caveats.map((c) => `<p class="tnote">${esc(c)}</p>`).join('')}
+          ${r.caveats.length === 1 ? `<p class="tnote">${esc(r.caveats[0])}</p>` : r.caveats.length ? `<details class="tnote tnotes"><summary><b>${r.caveats.length} lucruri de știut despre cifre</b><span>${esc(r.caveats[0])}</span></summary><ul>${r.caveats.slice(1).map((c) => `<li>${esc(c)}</li>`).join('')}</ul></details>` : ''}
           <div class="ttabs" role="tablist">
             <button type="button" class="ttab" role="tab" data-tt="route" aria-selected="${tab === 'route'}">Traseu <span>${t.shows}</span></button>
             <button type="button" class="ttab" role="tab" data-tt="money" aria-selected="${tab === 'money'}">Bani</button>

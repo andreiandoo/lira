@@ -309,3 +309,9 @@ details.pr-card summary { cursor: pointer; }
 .scontact .scnone { background: none; border: 0; padding-left: 0; color: var(--ink-3); }
 .sclock { font: 600 12px var(--body); cursor: pointer; }
 .sclock:hover { border-color: #0a6f50; color: #0a6f50; }
+.tnotes summary { list-style: none; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.tnotes summary::-webkit-details-marker { display: none; }
+.tnotes summary b { font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.tnotes summary b::after { content: "arată tot"; font: 600 11px var(--body); color: #9a3412; text-decoration: underline; margin-left: auto; }
+.tnotes[open] summary b::after { content: "ascunde"; }
+.tnotes ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; }

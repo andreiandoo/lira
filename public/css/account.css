@@ -83,3 +83,18 @@ main .aerr { background: var(--pink-soft); color: var(--pink); }
   .ur.uh { display: none; }
   .ua { justify-content: flex-start; }
 }
+
+/* account card at the bottom of the sidebar */
+.acctbtn.side { width: 100%; height: auto; min-height: 56px; padding: 8px 10px; border-radius: 14px; gap: 12px; justify-content: flex-start; text-align: left; background: rgba(255, 255, 255, .04); border-color: rgba(255, 255, 255, .08); }
+.acctbtn.side:hover { background: rgba(255, 255, 255, .08); }
+.acctbtn.side .av { width: 36px; height: 36px; border-radius: 10px; flex: none; position: relative; }
+.acctbtn.side.in .av::after { content: ""; position: absolute; right: -3px; bottom: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--neon); border: 2px solid var(--night); }
+.acctbtn.side .av.off { background: rgba(61, 220, 151, .12); color: var(--neon); }
+.acctbtn.side .av svg { width: 18px; height: 18px; }
+.acctbtn.side .nm { display: flex; flex-direction: column; gap: 2px; min-width: 0; max-width: none; }
+.acctbtn.side .nm b { font: 700 14px var(--body); color: #f4f6fa; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acctbtn.side .nm small { font: 500 11px var(--body); color: #8b93a3; }
+.acctmenu.up { transform-origin: bottom left; }
+.tabslot { display: contents; }
+.acctbtn.side { flex-direction: row; }
+.tabs .tabslot .grp:first-child { padding-top: 16px; }

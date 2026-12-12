@@ -377,7 +377,8 @@
       const p = seatTop(l.c);
       const fs = mobile ? 11 : l.big ? 13 : 12;
       ctx.font = `600 ${fs}px "JetBrains Mono", monospace`;
-      const tw = ctx.measureText(l.text).width;
+      const text = l.text.toLocaleUpperCase('ro-RO');
+      const tw = ctx.measureText(text).width;
       const bw = tw + 16;
       const bh = fs + 12;
       let bx = Math.max(8, Math.min(W - bw - 8, p[0] - bw / 2));
@@ -397,7 +398,7 @@
       ctx.stroke();
       ctx.fillStyle = l.color || '#f1f5f9';
       ctx.textBaseline = 'middle';
-      ctx.fillText(l.text, bx + 8, by + bh / 2 + 1);
+      ctx.fillText(text, bx + 8, by + bh / 2 + 1);
       ctx.fillStyle = l.color || '#f1f5f9';
       ctx.beginPath(); ctx.arc(p[0], p[1], 2.5, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
