@@ -1,0 +1,23 @@
+# systemd unit. Copy to /etc/systemd/system/lira.service, fill in User and paths.
+# Secrets live only in the .env file on the server (chmod 600), never here.
+[Unit]
+Description=LiRa tour planner
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=CHANGE_ME
+WorkingDirectory=/path/to/lira
+ExecStart=/usr/bin/npx tsx src/server.ts
+Restart=on-failure
+RestartSec=5
+Environment=NODE_ENV=production
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=read-only
+ReadWritePaths=/path/to/lira-data
+
+[Install]
+WantedBy=multi-user.target
