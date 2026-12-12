@@ -31,6 +31,9 @@ export const config = {
   artistLiveUrl: env.ARTIST_LIVE_URL || '',
   refreshMinutes: int(env.REFRESH_MINUTES, 10),
 
+  /** OSRM-compatible router for road distances; empty = straight-line estimate. */
+  routingUrl: env.ROUTING_URL || '',
+
   /** Claude: off when the key is empty; the app works with rules alone. */
   anthropicKey: env.ANTHROPIC_API_KEY || '',
   claudeModel: env.CLAUDE_MODEL || 'claude-haiku-5-5',
