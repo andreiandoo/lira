@@ -28,13 +28,16 @@
   }
   /** "Mai mult" lights up when the screen on show is not one of the four. */
   function lit() {
-    const anyLit = $$('.tabs button.mob[aria-current="page"]').length > 0;
-    if (anyLit) more.removeAttribute('aria-current');
-    else more.setAttribute('aria-current', 'page');
+    // change the attribute only when it differs: the observer below watches it
+    const want = $$('.tabs button.mob[aria-current="page"]').length === 0;
+    if (want !== more.hasAttribute('aria-current')) {
+      if (want) more.setAttribute('aria-current', 'page');
+      else more.removeAttribute('aria-current');
+    }
     const n = $$('.tabs button[data-view]:not(.mob) .tbadge:not([hidden])').map((i) => Number(i.textContent) || 0).reduce((a, b) => a + b, 0);
     more.classList.toggle('dot', n > 0);
   }
-  new MutationObserver(lit).observe(tabs, { subtree: true, attributes: true, attributeFilter: ['aria-current', 'hidden'] });
+  new MutationObserver((list) => { if (list.some((m) => m.target !== more)) lit(); }).observe(tabs, { subtree: true, attributes: true, attributeFilter: ['aria-current', 'hidden'] });
 
   /* ---------- the sheet ---------- */
   let sheet = null;
