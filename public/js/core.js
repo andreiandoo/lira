@@ -46,6 +46,15 @@
   const TAB_OF = {};
   const views = {};
   let routing = false;
+  let current = 'plan';
+  /** Lights the sidebar tab of the screen on show (also after tabs are redrawn). */
+  function light() {
+    const lit = TAB_OF[current] || current;
+    for (const b of $$('.tabs button')) {
+      if (b.dataset.view === lit) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    }
+  }
   /** Screens added by other modules; the <section id="view-<name>"> is created when missing. */
   function addView(name, slug, title, tab) {
     SLUG[name] = slug;
@@ -66,11 +75,8 @@
   function showView(name, param) {
     if (!TITLES[name]) name = 'plan';
     for (const v of Object.keys(TITLES)) { const el = $('#view-' + v); if (el) el.hidden = v !== name; }
-    const lit = TAB_OF[name] || name;
-    for (const b of $$('.tabs button')) {
-      if (b.dataset.view === lit) b.setAttribute('aria-current', 'page');
-      else b.removeAttribute('aria-current');
-    }
+    current = name;
+    light();
     document.title = `${TITLES[name]} | LiRa`;
     document.body.classList.toggle('plan-empty', name === 'plan' && !$('#out').children.length);
     if (!routing) setRoute(name, false, param);
@@ -238,7 +244,7 @@
 
   window.LR = {
     $, $$, esc, md, nf, dec, lei, pc, MONTHS, MONTHS_LONG, WD, wd, day, dayShort, dayNoYear, monthName, addDays, reduced,
-    api, SK, views, showView, addView, routeFromUrl, setRoute, evidence, setEvidence: (e) => (EV = { ...EV, ...e }), attachAutocomplete, openHow,
+    api, SK, views, showView, addView, light, current: () => current, routeFromUrl, setRoute, evidence, setEvidence: (e) => (EV = { ...EV, ...e }), attachAutocomplete, openHow,
     status: { text: 'date live' },
   };
 })();

@@ -1,6 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { config } from './config.js';
+import { HttpError } from './http.js';
 
 /**
  * Small tables kept as JSON files in DATA_DIR/app (never in the repo).
@@ -73,14 +74,15 @@ export interface Table<T extends { id: string }> {
   remove(pred: (r: T) => boolean): number;
 }
 
-/** A table that keeps at most `cap` rows (the oldest go first). */
-export function table<T extends { id: string }>(name: string, cap: number): Table<T> {
+/** A table of at most `cap` rows. When full, 'drop' lets the oldest go (logs, history); 'refuse' fails the insert (accounts). */
+export function table<T extends { id: string }>(name: string, cap: number, whenFull: 'drop' | 'refuse' = 'drop'): Table<T> {
   return {
     all: () => readTable<T>(name),
     find: (pred) => readTable<T>(name).find(pred),
     filter: (pred) => readTable<T>(name).filter(pred),
     insert(row) {
       const rows = readTable<T>(name);
+      if (whenFull === 'refuse' && rows.length >= cap) throw new HttpError(507, 'Tabelul e plin.');
       rows.push(row);
       writeTable(name, rows.slice(-cap));
       return row;

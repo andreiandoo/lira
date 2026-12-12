@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="/css/app.css">
 <link rel="stylesheet" href="/css/tour.css">
+<link rel="stylesheet" href="/css/account.css">
 </head>
 <body class="plan-empty">
 <div class="shell">
@@ -24,6 +25,7 @@
       </svg>
       <span>LiRa<small>Live Radar</small></span>
     </a>
+    <button type="button" class="acctbtn mob"><span>Intră în cont</span></button>
     <nav class="tabs" aria-label="Secțiuni">
       <span class="grp">Planificare</span>
       <button type="button" data-view="plan" aria-current="page">
@@ -34,11 +36,14 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="6" r="2.2"/><path d="M7 17c5 0 3-9 10-10"/></svg>
         Turneu
       </button>
+      <div class="tabslot" data-slot="plan"></div>
+      <div class="tabslot" data-slot="acct" data-grp="Contul meu"></div>
       <span class="grp">Metodă</span>
       <button type="button" data-view="prec">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>
         Cât de bine estimăm
       </button>
+      <div class="tabslot" data-slot="admin" data-grp="Administrare"></div>
     </nav>
     <div class="side-foot">
       <span class="live"><span class="ldot"></span><span id="dstatus1">date live</span></span>
@@ -54,6 +59,7 @@
           <svg viewBox="0 0 14 14" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 1v12M1 7h12"/></svg>
           Întrebare nouă
         </button>
+        <button type="button" class="acctbtn"><span>Intră în cont</span></button>
       </div>
     </header>
 
@@ -153,6 +159,7 @@
 <script src="/js/tour.js"></script>
 <script src="/js/precision.js"></script>
 <script src="/js/demo.js"></script>
+<script src="/js/account.js"></script>
 <script src="/js/boot.js"></script>
 </body>
 </html>

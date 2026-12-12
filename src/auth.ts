@@ -25,7 +25,7 @@ interface Session {
   expiresAt: string;
 }
 
-export const users = table<User>('users', 1000);
+export const users = table<User>('users', 1000, 'refuse');
 const sessions = table<Session>('sessions', 5000);
 
 const SESSION_DAYS = 30;
