@@ -243,3 +243,5 @@
 }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 #view-tour.busy .tkpis, #view-tour.busy .tmain { opacity: .55; transition: opacity .2s; pointer-events: none; }
+.vhead .kick { display: block; font: 500 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--neon); margin-bottom: 10px; }
+details.pr-card summary { cursor: pointer; }
