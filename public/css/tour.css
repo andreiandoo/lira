@@ -114,12 +114,12 @@
 .legend2 { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink-2); }
 .legend2 span { display: inline-flex; align-items: center; gap: 6px; }
 .legend2 span::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--k); }
-.mflow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr; gap: 10px; align-items: center; }
-.mflow > div { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+.mflow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
+.mflow > div { min-width: 0; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
 .mflow small { display: block; font-size: 12px; color: var(--ink-2); }
 .mflow b { font: 800 22px var(--display); font-variant-numeric: tabular-nums; }
 .mflow b i { font: 600 12px var(--body); font-style: normal; color: var(--ink-3); margin-left: 3px; }
-.mflow .sym { font: 800 22px var(--display); color: var(--ink-3); }
+.mflow .sym { display: none; }
 .mflow .res { background: var(--night); border-color: var(--night); }
 .mflow .res small { color: #8b93a3; }
 .mflow .res b { color: var(--neon); }
