@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Demo | LiRa</title>
+  <meta name="description" content="LiRa în 60 de secunde: unde să cânți, când, la ce preț și cât îți rămâne după drum și taxe.">
+  <meta name="theme-color" content="#05080d">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <style>
+    * { box-sizing: border-box; margin: 0 }
+    body { min-height: 100vh; background: #05080d; color: #f6f5f0; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px 20px; gap: 28px }
+    h1 { font-size: clamp(26px, 4vw, 44px); font-weight: 800; letter-spacing: -.03em; text-align: center }
+    h1 span { color: #3ddc97 }
+    video { width: min(100%, 1200px); aspect-ratio: 16 / 9; border-radius: 16px; background: #000; box-shadow: 0 30px 80px rgba(0, 0, 0, .5) }
+    .links { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center }
+    .links a { color: #05080d; background: #3ddc97; padding: 12px 22px; border-radius: 999px; font-weight: 700; text-decoration: none }
+    .links a.ghost { color: #f6f5f0; background: transparent; border: 1px solid rgba(255, 255, 255, .2) }
+  </style>
+</head>
+<body>
+  <h1>LiRa în 60 de secunde<span>.</span></h1>
+  <video controls playsinline preload="metadata" poster="/demo/poster.jpg">
+    <source src="/demo/lira-demo.mp4" type="video/mp4">
+  </video>
+  <div class="links">
+    <a href="/app">Încearcă aplicația</a>
+    <a class="ghost" href="/">Pagina principală</a>
+  </div>
+</body>
+</html>

@@ -108,7 +108,8 @@ const server = createServer(async (req, res) => {
       try { data = homeData(getMarket()); } catch { /* market not loaded yet: the page keeps its built-in numbers */ }
       return html(res, renderHome(resolve(PUBLIC, 'home.html'), data));
     }
-    if (serveStatic(PUBLIC, path, res)) return;
+    if ((path === '/demo' || path === '/demo/') && serveStatic(PUBLIC, '/demo.html', res)) return;
+    if (serveStatic(PUBLIC, path, res, req.headers.range)) return;
     // App routes (/app, /app/...) all load the single page.
     if (serveStatic(PUBLIC, '/index.html', res)) return;
     throw new HttpError(404, 'Nu există.');

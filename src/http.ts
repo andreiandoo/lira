@@ -59,11 +59,13 @@ const TYPES: Record<string, string> = {
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2',
   '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
+  '.mp4': 'video/mp4',
   '.txt': 'text/plain; charset=utf-8',
 };
 
 /** Serves a file from `root`; never outside it. Returns false when there is no such file. */
-export function serveStatic(root: string, urlPath: string, res: Res): boolean {
+export function serveStatic(root: string, urlPath: string, res: Res, range?: string): boolean {
   const base = resolve(root);
   let decoded: string;
   try {
@@ -74,6 +76,33 @@ export function serveStatic(root: string, urlPath: string, res: Res): boolean {
   const file = normalize(join(base, decoded));
   if (!file.startsWith(base + sep) || !existsSync(file) || !statSync(file).isFile()) return false;
   const ext = extname(file).toLowerCase();
+  // Video players (Safari, iOS) ask for byte ranges: answer them with 206.
+  if (ext === '.mp4') {
+    const size = statSync(file).size;
+    const m = range ? /^bytes=(\d*)-(\d*)$/.exec(range) : null;
+    if (m && (m[1] || m[2])) {
+      const start = m[1] ? Number(m[1]) : Math.max(0, size - Number(m[2]));
+      const end = m[1] && m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+      if (start > end || start >= size) {
+        res.writeHead(416, { ...SECURITY_HEADERS, 'Content-Range': `bytes */${size}` });
+        res.end();
+        return true;
+      }
+      res.writeHead(206, {
+        ...SECURITY_HEADERS,
+        'Content-Type': 'video/mp4',
+        'Accept-Ranges': 'bytes',
+        'Content-Range': `bytes ${start}-${end}/${size}`,
+        'Content-Length': String(end - start + 1),
+        'Cache-Control': 'public, max-age=86400',
+      });
+      createReadStream(file, { start, end }).pipe(res);
+      return true;
+    }
+    res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes', 'Content-Length': String(size), 'Cache-Control': 'public, max-age=86400' });
+    createReadStream(file).pipe(res);
+    return true;
+  }
   res.writeHead(200, {
     ...SECURITY_HEADERS,
     'Content-Type': TYPES[ext] || 'application/octet-stream',
