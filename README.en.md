@@ -4,7 +4,7 @@
 
 **The tour planner for artists and agencies in Romania.** Tell it what you have in mind, and LiRa tells you where to play, when, at what price, and how much you keep after travel and taxes.
 
-**Try the app: [lira.tics.ro](https://lira.tics.ro)**
+**Try the app: [lira.tics.ro](https://lira.tics.ro)** · [The 4-minute demo, step by step (in Romanian)](docs/demo.md)
 
 > "Rock band, four cities in March, no Bucharest."
 

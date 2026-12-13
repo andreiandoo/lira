@@ -4,7 +4,7 @@
 
 **Planificatorul de turnee pentru artiști și agenții din România.** Îi spui ce ai în plan, iar LiRa îți răspunde unde să cânți, când, la ce preț și cât îți rămâne după drum și taxe.
 
-**Încearcă aplicația: [lira.tics.ro](https://lira.tics.ro)**
+**Încearcă aplicația: [lira.tics.ro](https://lira.tics.ro)** · [Demo în 4 minute, pas cu pas](docs/demo.md)
 
 > „Trupă rock, patru orașe în martie, fără București.”
 
