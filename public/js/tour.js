@@ -262,7 +262,7 @@
           <div class="smeta">
             <span><b>${nf(s.tickets)}</b> bilete${cap ? ` din ${nf(cap)}` : ''} (${pc(s.fill)})${s.ticketsSource === 'ales de tine' ? ', puse de tine' : ''}</span>
             <span class="conf c${conf}" data-tip="${esc(range)}">${confTxt}</span>
-            ${s.breakEven === null ? '<span class="no">nu iese pe zero nici cu sala plină</span>' : `<span class="${beOk ? 'ok' : 'no'}">pe zero de la ${nf(s.breakEven)} bilete</span>`}
+            ${s.breakEven === null ? '<span class="no">nu iese pe zero nici cu sala plină</span>' : s.breakEven === 0 ? '' : `<span class="${beOk ? 'ok' : 'no'}">pe zero de la ${nf(s.breakEven)} bilete</span>`}
             <span>${nf(s.price)} lei biletul</span>
           </div>
           ${flags.length ? `<div class="flags">${flags.join('')}</div>` : ''}

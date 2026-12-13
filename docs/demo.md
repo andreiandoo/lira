@@ -22,7 +22,7 @@ Artiștii din exemple și-au dat acordul să apară în demo.
 **1. Piața de acum (0:00–0:20).** Pe ecranul Planifică, radarul arată spectacolele din următoarele 90 de zile, citite de pe 20 de platforme de bilete: 3.180 pe 13.12.
 
 **2. Întrebarea (0:20–1:20).** Scrii întrebarea pentru Direcția 5 și apeși Enter. Rezultatul are patru părți:
-- **Am înțeles:** ce a citit LiRa din cerere (artist, lună, număr de orașe).
+- **Ce a înțeles:** rândul de sus arată ce a citit LiRa din cerere: luna, artistul, numărul de orașe.
 - **Orașele:** pe hartă, cu scorul fiecăruia și istoricul trupei acolo. De exemplu, la Ploiești ultimul lor concert s-a vândut aproape complet.
 - **Ce seară:** seara propusă în fiecare oraș și serile de evitat, când în același oraș e alt concert de același fel.
 - **Preț și săli:** sala de mărimea publicului trupei și prețul biletului, calculat din concertele care s-au vândut cel mai repede.

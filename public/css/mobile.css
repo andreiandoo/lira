@@ -62,7 +62,7 @@
 
   /* ---------- tour ---------- */
   .tour-head { padding: 26px 18px 20px; gap: 14px; }
-  .tour-name { font-size: 28px; }
+  .tour-name { font-size: 23px; }
   .tprice { flex-wrap: wrap; }
   .tactions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; gap: 8px; }
   .tactions #tsave { display: none; }
